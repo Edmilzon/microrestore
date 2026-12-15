@@ -21,10 +21,6 @@
   background: var(--surface);
   color: var(--muted);
 }
-.badge.mock {
-  border-color: var(--warn);
-  color: var(--warn);
-}
 
 .muted {
   color: var(--muted);

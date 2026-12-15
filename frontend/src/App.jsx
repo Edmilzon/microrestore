@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, API_URL, USE_MOCK } from './services/api.js'
+import { api, API_URL } from './services/api.js'
 import InputPanel from './components/InputPanel.jsx'
 import ResultGrid from './components/ResultGrid.jsx'
 import MetricsPanel from './components/MetricsPanel.jsx'
@@ -84,9 +84,7 @@ export default function App() {
           <h1>MicroRestore</h1>
           <p className="muted">Reconstrucción de imágenes de microscopía con mapa de incertidumbre</p>
         </div>
-        <span className={`badge${USE_MOCK ? ' mock' : ''}`}>
-          {USE_MOCK ? 'Modo mock (datos de ejemplo)' : `API: ${API_URL}`}
-        </span>
+        <span className="badge">API: {API_URL}</span>
       </header>
 
       <main className="layout">

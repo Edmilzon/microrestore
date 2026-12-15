@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { api } from '../services/api.js'
 import { missingSigmas, thresholdFor, trustStats } from '../services/trust.js'
 
 const SIZE = 256
@@ -39,9 +38,7 @@ function draw(canvas, matrix, threshold, hide) {
   ctx.putImageData(img, 0, 0)
 }
 
-export default function TrustFilter({ input }) {
-  const [state, setState] = useState('idle') // idle | loading | ready | error
-  const [matrix, setMatrix] = useState(null)
+export default function TrustFilter({ matrix }) {
   const [keep, setKeep] = useState(80)
   const [hide, setHide] = useState(false)
   const canvasRef = useRef(null)
@@ -54,16 +51,6 @@ export default function TrustFilter({ input }) {
     if (matrix && canvasRef.current) draw(canvasRef.current, matrix, threshold, hide)
   }, [matrix, threshold, hide])
 
-  async function load() {
-    setState('loading')
-    try {
-      setMatrix(await api.predict({ ...input, format: 'matrix' }))
-      setState('ready')
-    } catch {
-      setState('error')
-    }
-  }
-
   return (
     <section className="panel" aria-labelledby="tf-title">
       <h2 id="tf-title">Filtro de confianza</h2>
@@ -71,22 +58,7 @@ export default function TrustFilter({ input }) {
         Marca los huecos donde la incertidumbre (σ) es demasiado alta para confiar en la reconstrucción.
       </p>
 
-      {state === 'idle' && (
-        <button type="button" onClick={load}>
-          Activar filtro de confianza
-        </button>
-      )}
-      {state === 'loading' && <p className="muted">Calculando matrices…</p>}
-      {state === 'error' && (
-        <p className="inline-error" role="alert">
-          No se pudo obtener la información de incertidumbre.{' '}
-          <button type="button" className="link" onClick={load}>
-            Reintentar
-          </button>
-        </p>
-      )}
-
-      {state === 'ready' && stats && (
+      {stats && (
         <div className="trust-filter">
           <div>
             <canvas ref={canvasRef} width={SIZE} height={SIZE} role="img" aria-label="Reconstrucción con huecos poco fiables marcados" />

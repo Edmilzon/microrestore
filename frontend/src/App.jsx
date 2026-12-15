@@ -4,7 +4,7 @@ import InputPanel from './components/InputPanel.jsx'
 import ResultGrid from './components/ResultGrid.jsx'
 import MetricsPanel from './components/MetricsPanel.jsx'
 import TrustPanel from './components/TrustPanel.jsx'
-import TrustFilter from './components/TrustFilter.jsx'
+import UncertaintyTools from './components/UncertaintyTools.jsx'
 import Benchmark from './components/Benchmark.jsx'
 import './App.css'
 
@@ -165,7 +165,7 @@ export default function App() {
                 <ResultGrid result={result} />
               </section>
               <TrustPanel result={result} />
-              {lastInput && <TrustFilter key={runId} input={lastInput} />}
+              {lastInput && <UncertaintyTools key={runId} input={lastInput} metrics={result.metrics} />}
               <MetricsPanel metrics={result.metrics} hasGroundTruth={result.has_ground_truth} />
             </div>
           )}

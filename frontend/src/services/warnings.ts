@@ -1,8 +1,15 @@
-import { MASK_LABELS } from './labels.js'
+import type { Prediction } from './microrestore'
+import { MASK_LABELS } from './labels'
+
+export type WarningLevel = 'info' | 'warn' | 'danger'
+export interface Warning {
+  level: WarningLevel
+  text: string
+}
 
 // Convierte los datos de la respuesta en avisos claros, no técnicos.
-export function buildWarnings(r) {
-  const out = []
+export function buildWarnings(r: Prediction): Warning[] {
+  const out: Warning[] = []
   if (r.synthetic) {
     out.push({ level: 'info', text: 'La imagen es sintética (demostración). Los resultados no describen una muestra real.' })
   }
@@ -24,7 +31,7 @@ export function buildWarnings(r) {
       text: `Con «${MASK_LABELS[r.mask_type]}» el algoritmo extrapola lejos del dato visible: puede perderse la forma de granos, bordes de dominio o el período de una red.`,
     })
   }
-  const m = r.metrics ?? {}
+  const m = r.metrics
   if (m.coverage_2sigma != null && m.coverage_2sigma < 0.85) {
     out.push({
       level: 'danger',

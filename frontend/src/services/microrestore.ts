@@ -1,0 +1,207 @@
+// Cliente de la API de MicroRestore (contrato v1.1 del backend).
+// Usa solo las tres rutas públicas. No necesita claves privadas.
+
+export type Modality = 'afm_height' | 'pfm_amplitude' | 'topography' | 'kpfm' | 'haadf_stem'
+export type MaskType =
+  | 'scan_lines'
+  | 'random_lines'
+  | 'large_region'
+  | 'small_holes'
+  | 'dropped_pixels'
+  | 'early_stop'
+  | 'custom'
+export type MapName = 'masked_image' | 'mean_image' | 'std_image' | 'mask_image' | 'abs_error_image'
+export type ImageInput = string | Blob | Array<number | null> | Array<Array<number | null>>
+
+export interface MaskParams {
+  fraction?: number
+  percentage?: number
+  percent?: number
+  porcentaje?: number
+  seed?: number
+  width?: number
+  height?: number
+  x?: number
+  y?: number
+  radius?: number
+  line_width?: number
+  gap_width?: number
+}
+
+export interface Sample {
+  id: string
+  modality: Modality
+  name: string
+  thumbnail: string
+  synthetic: boolean
+}
+
+export interface Catalog {
+  samples: Record<Modality, Sample[]>
+  total: number
+  synthetic: boolean
+  width: 256
+  height: 256
+  mask_types: MaskType[]
+}
+
+export interface Metrics {
+  rmse: number | null
+  ssim: number | null
+  nll: number | null
+  coverage_1sigma: number | null
+  coverage_2sigma: number | null
+  error_std_corr: number | null
+}
+export type MetricKey = keyof Metrics
+
+export interface CurvePoint {
+  sigma: number
+  expected: number
+  observed: number
+}
+
+export interface Scale {
+  min: number
+  max: number
+}
+
+export type PredictionInput = (
+  | { sample_id: string; image?: never }
+  | { image: ImageInput; sample_id?: never }
+) & {
+  mask_type?: MaskType
+  mask_params?: MaskParams
+  mask?: ImageInput
+  modality?: Modality
+  has_ground_truth?: boolean
+  ground_truth?: ImageInput
+  format?: 'matrix' | 'base64'
+  method?: 'local'
+}
+
+// Petición que devuelve imágenes PNG (por defecto).
+export type ImageRequest = PredictionInput & { format?: 'base64' }
+
+export interface Prediction<T = string> {
+  sample_id: string | null
+  modality: Modality | null
+  synthetic: boolean | null
+  width: 256
+  height: 256
+  method: 'local' | 'hybrid'
+  gemini_model: string | null
+  mask_type: MaskType
+  mask_params: MaskParams
+  missing: number
+  missing_fraction: number
+  has_ground_truth: boolean
+  calibrated: boolean
+  format: 'base64' | 'matrix'
+  mime_type: 'image/png' | null
+  masked_image: T
+  mean_image: T
+  std_image: T
+  mask_image: T
+  abs_error_image?: T
+  min: number
+  max: number
+  scales: Partial<Record<MapName, Scale>>
+  metrics: Metrics
+  calibration_curve: CurvePoint[]
+  sigma_floor: number | null
+}
+
+export interface Summary {
+  metrics: Metrics
+  valid_counts: Record<MetricKey, number>
+  calibration_curve: CurvePoint[]
+}
+
+export interface BenchmarkGroup extends Summary {
+  modality: Modality
+  mask_type: Exclude<MaskType, 'custom'>
+  count: number
+  masked_pixels_per_image: number
+}
+
+export interface Benchmark extends Summary {
+  method: 'local'
+  synthetic: boolean
+  generated_at: string
+  mask_params: MaskParams
+  sample_count: number
+  case_count: number
+  groups: BenchmarkGroup[]
+  aggregation: Record<string, string>
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+export interface MicroRestore {
+  samples(signal?: AbortSignal): Promise<Catalog>
+  benchmark(signal?: AbortSignal): Promise<Benchmark>
+  predict(input: PredictionInput & { format: 'matrix' }, signal?: AbortSignal): Promise<Prediction<number[][]>>
+  predict(input: ImageRequest, signal?: AbortSignal): Promise<Prediction<string>>
+}
+
+export function createMicroRestore(baseUrl = 'http://127.0.0.1:3000'): MicroRestore {
+  const base = baseUrl.replace(/\/+$/, '').replace(/\/api$/, '')
+
+  async function request<T>(path: string, body?: FormData | object | null, signal?: AbortSignal): Promise<T> {
+    const options: RequestInit = { signal, credentials: 'omit' }
+    if (body) {
+      options.method = 'POST'
+      if (body instanceof FormData) {
+        options.body = body
+      } else {
+        options.headers = { 'Content-Type': 'application/json' }
+        options.body = JSON.stringify(body)
+      }
+    }
+    const response = await fetch(`${base}/api/${path}`, options)
+    const json = (await response.json().catch(() => null)) as (T & { error?: string }) | null
+    if (!response.ok || !json) {
+      throw new ApiError(
+        json?.error || `La API respondió con estado ${response.status}. Revisa el dominio del backend.`,
+        response.status,
+      )
+    }
+    return json
+  }
+
+  function predict(input: PredictionInput, signal?: AbortSignal) {
+    // Con archivos se utiliza multipart. El navegador crea el boundary.
+    if (Object.values(input).some((value) => value instanceof Blob)) {
+      const form = new FormData()
+      for (const [key, value] of Object.entries(input)) {
+        if (value == null) continue
+        if (value instanceof Blob) form.set(key, value)
+        else form.set(key, typeof value === 'string' ? value : JSON.stringify(value))
+      }
+      return request('predict', form, signal)
+    }
+    return request('predict', input, signal)
+  }
+
+  return {
+    samples: (signal) => request<Catalog>('samples', null, signal),
+    benchmark: (signal) => request<Benchmark>('benchmark', null, signal),
+    predict: predict as MicroRestore['predict'],
+  }
+}
+
+// Sirve también para la miniatura, que ya incluye el prefijo.
+export function pngSrc(value: string): string
+export function pngSrc(value: string | null | undefined): string | null
+export function pngSrc(value: string | null | undefined): string | null {
+  if (!value) return null
+  return value.startsWith('data:') ? value : `data:image/png;base64,${value}`
+}

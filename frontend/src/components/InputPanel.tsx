@@ -95,7 +95,7 @@ export default function InputPanel({
                     onClick={() => onSource({ kind: 'sample', id: s.id, name: s.name })}
                     className={`flex w-24 cursor-pointer flex-col items-center gap-1 rounded-lg border bg-ink-950 p-1.5 text-center text-[0.72rem] leading-tight text-ink-200 transition-[box-shadow,border-color] ${focusRing} ${
                       selected
-                        ? 'border-signal text-ink-50 shadow-[0_0_0_1px_#18d4ff,0_0_22px_-4px_#18d4ff]'
+                        ? 'border-signal text-ink-50 ring-1 ring-signal'
                         : 'border-ink-700 hover:border-ink-400'
                     }`}
                   >

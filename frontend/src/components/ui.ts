@@ -8,7 +8,7 @@ export const muted = 'text-ink-300'
 export const small = 'text-[0.82rem]'
 
 export const btn = `cursor-pointer rounded-md border border-ink-600 bg-ink-800 px-3.5 py-2 text-sm text-ink-100 transition-colors hover:enabled:border-signal hover:enabled:text-signal disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`
-export const btnPrimary = `w-full cursor-pointer rounded-md bg-linear-to-r from-signal to-violet px-4 py-2.5 font-display text-base font-semibold text-ink-950 shadow-[0_0_28px_-8px_#18d4ff] transition-[filter,box-shadow] hover:enabled:brightness-110 hover:enabled:shadow-[0_0_36px_-6px_#18d4ff] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none ${focusRing}`
+export const btnPrimary = `w-full cursor-pointer rounded-md bg-signal px-4 py-2.5 font-display text-base font-semibold text-ink-950 transition-[filter] hover:enabled:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 ${focusRing}`
 export const linkBtn = `cursor-pointer text-signal underline decoration-signal/40 underline-offset-2 hover:decoration-signal ${focusRing}`
 
 export const field = 'mb-4 flex flex-col gap-1.5'

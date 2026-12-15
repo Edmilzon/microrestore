@@ -61,7 +61,7 @@ export default function Navbar({ view, onView, apiUrl }: Props) {
                   onClick={() => onView(id)}
                   className={`cursor-pointer rounded-md px-4 py-1.5 font-display text-sm font-semibold tracking-wide transition-colors ${focusRing} ${
                     active
-                      ? 'bg-signal/15 text-signal shadow-[inset_0_0_0_1px_rgb(24_212_255/0.45),0_0_20px_-6px_#18d4ff]'
+                      ? 'bg-signal/15 text-signal ring-1 ring-signal/50 ring-inset'
                       : 'text-ink-300 hover:text-ink-100'
                   }`}
                 >
@@ -73,7 +73,7 @@ export default function Navbar({ view, onView, apiUrl }: Props) {
         </ul>
 
         <span className="ml-auto flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900/80 px-3 py-1 font-mono text-xs text-ink-300">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_#18d4ff]" />
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
           {apiUrl}
         </span>
       </nav>

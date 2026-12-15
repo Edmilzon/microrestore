@@ -72,7 +72,7 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
             height={SIZE}
             role="img"
             aria-label="Reconstrucción con huecos poco fiables marcados"
-            className="block size-64 rounded-lg border border-signal/50 bg-ink-950 shadow-[0_0_36px_-12px_#18d4ff] [image-rendering:pixelated]"
+            className="block size-64 rounded-lg border border-signal/50 bg-ink-950 [image-rendering:pixelated]"
           />
           <p className={`mt-1 ${muted} ${small}`}>
             {hide ? 'Oscuro' : 'Naranja'} = hueco con σ por encima del umbral. Los píxeles medidos no se tocan.

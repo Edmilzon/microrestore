@@ -38,7 +38,7 @@ export default function ErrorSigmaChart({ bins }: { bins: ErrorBin[] }) {
           </g>
         ))}
         <line x1={x(0)} y1={y(0)} x2={x(refEnd)} y2={y(refEnd * GAUSSIAN_SLOPE)} className="stroke-ink-400 [stroke-dasharray:4_3]" />
-        <polyline points={bins.map((b) => `${x(b.sigma)},${y(b.error)}`).join(' ')} className="fill-none stroke-heat-400 stroke-2 drop-shadow-[0_0_4px_#ff6a2b]" />
+        <polyline points={bins.map((b) => `${x(b.sigma)},${y(b.error)}`).join(' ')} className="fill-none stroke-heat-400 stroke-2" />
         {bins.map((b, i) => (
           <circle key={i} cx={x(b.sigma)} cy={y(b.error)} r="3" className="fill-heat-400">
             <title>{`Grupo ${i + 1} (${b.count} px): σ medio ${tick(b.sigma)}, error medio ${tick(b.error)}`}</title>

@@ -29,7 +29,7 @@ export default function CalibrationChart({ curve, title }: { curve: CurvePoint[]
           </g>
         ))}
         <line x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} className="stroke-ink-400 [stroke-dasharray:4_3]" />
-        {points && <polyline points={points} className="fill-none stroke-signal stroke-2 drop-shadow-[0_0_4px_#18d4ff]" />}
+        {points && <polyline points={points} className="fill-none stroke-signal stroke-2" />}
         {curve.map((p) => (
           <circle key={p.sigma} cx={x(p.expected)} cy={y(p.observed)} r="3" className="fill-signal">
             <title>{`${p.sigma}σ: esperado ${(p.expected * 100).toFixed(1)} %, observado ${(p.observed * 100).toFixed(1)} %`}</title>

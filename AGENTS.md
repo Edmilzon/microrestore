@@ -18,7 +18,9 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] Carpeta base del repo creada.
 - [x] Frontend inicializado con **React + Vite** en `frontend/`.
 - [x] Documentación base creada (`AGENTS.md`, `README.md`).
-- [x] Fases de desarrollo y MVP definidos (este documento).
+- [x] Fases de desarrollo y MVP definidos.
+- [x] Análisis operativo del equipo revisado y documentado (con ajustes de realismo).
+- [ ] Congelar contrato API (mock) para arrancar front/back en paralelo.
 - [ ] Implementar MVP v0 del frontend (UI + mock).
 - [ ] Acordar contrato API final con backend.
 - [ ] Integrar frontend con backend real.
@@ -26,7 +28,7 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [ ] Pipeline de ML (baseline, modelo, incertidumbre) pendiente.
 - [ ] Datos del desafío no incorporados aún al repo.
 
-**En qué estamos trabajando ahora:** listo para empezar desarrollo del **MVP v0 frontend** (interfaz con datos mock).
+**En qué estamos trabajando ahora:** listo para empezar desarrollo del **MVP v0 frontend** (interfaz con datos mock), usando contrato API congelado/mock.
 
 ## Estructura del repositorio
 
@@ -49,43 +51,74 @@ microrestore/
 - **Backend (compañero):** servicios/API para carga de imágenes, ejecución de inferencia, entrega de resultados y metadatos.
 - **ML/Ciencia (a definir en equipo):** modelo de inpainting, incertidumbre, métricas y validación física.
 
-## Fases de desarrollo (problema + producto)
+## Análisis operativo (validado)
 
-### Fase 0 — Setup y alineación (completada)
+### Validación del análisis
+- **Alineado con el desafío:** 122 imágenes monocanal 256x256; 5 modalidades (AFM Height 21, PFM Amplitude 21, Topography 51, KPFM 10, HAADF-STEM 19); 6 máscaras (scan lines, random lines, large regions, small holes, dropped pixels, early stopped scans).
+- **Entregables correctos:** imagen media reconstruida (mean), mapa de incertidumbre por píxel (std) calibrado, plausibilidad física (bordes de dominio, granos, redes periódicas) y reporte corto de método + modos de fallo.
+- **División Front/Back correcta:** permite avanzar en paralelo.
+
+### Ajustes recomendados (realismo hackathon)
+- **Congelar contrato API en la primera hora** y usar mocks en frontend mientras el modelo evoluciona.
+- **MVP primero, complejo después:** editor interactivo de máscaras, zoom/pan sincronizado y curvas de calibración en vivo quedan para después del flujo base.
+- **Métricas reales solo con ground truth/pipeline definido:** en MVP se pueden mostrar placeholders etiquetados como "mock".
+- **Batch 122x6 puede ser pesado:** preferir inferencia offline + resultados cacheados para demo.
+- **"Físicamente plausible" debe demostrarse con evidencia visual y fallos documentados**, no solo declararse.
+
+## División de responsabilidades (operativa)
+
+| Área | Responsabilidades | Entregable clave |
+|---|---|---|
+| Backend + ML | Carga/normalización de imágenes, generador de 6 máscaras, pipeline probabilístico (mean + std), calibración/evaluación, API REST (FastAPI), inferencia batch | Endpoints (`/health`, `/samples`, `/predict`, `/metrics`) + export mean/std |
+| Frontend | Selector de modalidad/imagen, selector de máscara, visor (original/enmascarada, mean, std, error si hay GT), control de umbral de confianza, métricas/calibración | Demo web interactiva que muestre reconstrucción e incertidumbre |
+
+## Fases de desarrollo (con gates)
+
+### Fase 0 — Setup y contrato (completada / en curso)
+**Objetivo:** alinear datos, arquitectura y API sin bloqueos.
 - [x] Repo y frontend base (React + Vite).
 - [x] Documentación base (`README.md`, `AGENTS.md`).
 - [x] Definición de fases y MVP.
+- [ ] Congelar contrato API (request/response) y mock.
+- [ ] Validar formato del dataset (cuando se incorpore).
+- [ ] Definir generador reproducible de 6 máscaras (backend).
+**Gate:** front y back conectados de punta a punta con mock (misma estructura que la versión final).
 
-### Fase 1 — MVP web (frontend-first, para empezar ya)
-**Objetivo:** tener una demo usable de punta a punta en UI, con datos mock, sin depender del backend.
-- [ ] Limpiar plantilla Vite y crear layout base de la app.
-- [ ] Implementar flujo de carga (imagen + modalidad + tipo de daño).
-- [ ] Implementar vista de resultados con 4 paneles: original, máscara, reconstrucción, incertidumbre.
-- [ ] Mostrar metadatos y advertencias (confianza, warnings, limitaciones).
-- [ ] Simular llamada API con mock (estado loading/success/error).
-- [ ] Habilitar descarga/exportación de resultados (al menos imágenes/JSON mock).
-- [ ] Dejar contrato API documentado y tipos/estructura de respuesta en frontend.
+### Fase 1 — MVP punta a punta (siguiente)
+**Objetivo:** solución usable y evaluable rápido.
+- [ ] Front: limpiar plantilla y crear layout base.
+- [ ] Front: flujo de entrada (imagen + modalidad + tipo de daño).
+- [ ] Front: 4 paneles (original/enmascarada, reconstrucción mean, incertidumbre std, error/placeholder).
+- [ ] Front: estados loading/success/error + mock API.
+- [ ] Front: advertencias de confianza y exportación básica.
+- [ ] Back/ML: baseline con mean+std (ej. U-Net + MC Dropout) y `/predict` real.
+- [ ] Back/ML: métricas iniciales (PSNR/SSIM/NLL/correlación error-std) cuando aplique.
+**Gate:** se puede elegir caso y ver reconstrucción + incertidumbre en la web.
 
-**Criterio de listo (MVP v0):** un usuario puede cargar una imagen, elegir modalidad/daño, ejecutar una reconstrucción simulada y ver resultado + incertidumbre + advertencia.
+### Fase 2 — Núcleo científico y calibración
+**Objetivo:** incertidumbre confiable y plausibilidad física.
+- [ ] Mejorar fidelidad por modalidad (bordes, periodicidad, granos).
+- [ ] Calibrar std (cobertura ~68%/95%, curva de calibración).
+- [ ] Identificar fallos por modalidad x máscara.
+- [ ] Front: "Trust filter" (umbral de confianza).
+- [ ] Front: diagnóstico (error vs incertidumbre / calibración).
+- [ ] Front: zoom/pan sincronizado (mejora).
+**Gate:** la incertidumbre sube en regiones difíciles y está calibrada cuantitativamente.
 
-### Fase 2 — Integración backend/ML mínima
-**Objetivo:** reemplazar mock por servicio real.
-- [ ] Acordar contrato API final (request/response, errores, formatos).
-- [ ] Conectar `POST /api/reconstruct` y `GET /api/health`.
-- [ ] Manejar estados reales (timeout, error de modelo, formato inválido).
-- [ ] Validar visualización con respuestas reales del backend.
+### Fase 3 — Evaluación batch y casos de fallo
+**Objetivo:** cumplir entregables del jurado.
+- [ ] Inferencia masiva 122x6 y export de resultados (mean, std, CSV/JSON).
+- [ ] Documentar modos de fallo con ejemplos.
+- [ ] Front: vista benchmark global (modalidad x máscara).
+- [ ] Front: galería éxito vs fallo (resultados precalculados).
+**Gate:** benchmark completo y exportable para demo/reporte.
 
-### Fase 3 — Calidad científica y robustez
-**Objetivo:** hacer útil la herramienta para el caso del desafío.
-- [ ] Soportar/visualizar los 6 tipos de máscaras.
-- [ ] Mejorar mapa de incertidumbre (leyenda, escala, umbral de riesgo).
-- [ ] Mostrar comparación lado a lado y métricas cuando haya ground truth.
-- [ ] Documentar limitaciones y casos de fallo en la UI.
-
-### Fase 4 — Demo y entrega hackathon
-- [ ] Pulir UX/demo.
-- [ ] Documentar método, limitaciones y resultados.
-- [ ] Preparar casos de ejemplo reproducibles.
+### Fase 4 — Reporte, pulido y demo
+**Objetivo:** cierre de entrega.
+- [ ] Write-up corto: arquitectura, calibración de std, métricas, fallos.
+- [ ] Demo ensayada (3 min), narrativa visual clara.
+- [ ] Reproducibilidad (README/scripts) y video de respaldo.
+**Gate:** demo estable + reporte entregado.
 
 ## MVP v0 (alcance concreto para empezar)
 

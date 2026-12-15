@@ -173,41 +173,57 @@ npm run preview  # previsualizar build
 npm run lint     # lint con oxlint
 ```
 
-## Fases de desarrollo (plan)
+## Análisis operativo (resumen)
 
-### Fase 0 — Setup y alineación (completada)
+El reto exige reconstruir regiones faltantes en **122 imágenes monocanal 256×256** (AFM Height, PFM Amplitude, Topography, KPFM, HAADF-STEM) bajo **6 tipos de máscaras** (scan lines, random lines, large regions, small holes, dropped pixels, early stopped scans), entregando:
+
+- imagen reconstruida **mean**,
+- mapa de incertidumbre por píxel **std** (calibrado),
+- reconstrucciones físicamente plausibles,
+- reporte corto con método y modos de fallo.
+
+**Estrategia de trabajo:** frontend y backend/ML en paralelo, con **contrato API congelado temprano** y **mocks** en frontend para no bloquear la UI.
+
+## División de responsabilidades
+
+| Área | Responsabilidades | Entregable clave |
+|---|---|---|
+| Backend + ML | Dataset/máscaras, modelo probabilístico (mean+std), calibración y métricas, API FastAPI, inferencia batch | `/health`, `/samples`, `/predict`, `/metrics` + export mean/std |
+| Frontend | Selector de modalidad/máscara, visor comparativo, mapa de incertidumbre, trust filter, métricas | Demo web interactiva (reconstrucción + incertidumbre) |
+
+## Fases de desarrollo (con gates)
+
+### Fase 0 — Setup y contrato (completada / en curso)
 - [x] Inicializar repo y frontend (React + Vite).
 - [x] Crear documentación base (`README.md`, `AGENTS.md`).
 - [x] Definir fases y MVP.
+- [ ] Congelar contrato API y mock.
+**Gate:** front y back conectados punta a punta con mock.
 
-### Fase 1 — MVP web (frontend-first) **(siguiente)**
-Objetivo: demo funcional en UI con datos mock, sin depender del backend.
+### Fase 1 — MVP punta a punta (siguiente)
+- [ ] Layout base + flujo de entrada (imagen/modalidad/tipo de daño).
+- [ ] 4 paneles: original/enmascarada, mean, std, error/placeholder.
+- [ ] Estados idle/cargando/éxito/error + mock API.
+- [ ] Advertencias de confianza y exportación básica.
+- [ ] Backend/ML: baseline mean+std conectado a `/predict`.
+**Gate:** se puede ejecutar un caso y ver reconstrucción + incertidumbre.
 
-- [ ] Limpiar plantilla inicial y crear layout base.
-- [ ] Formulario de entrada: imagen + modalidad + tipo de dato faltante.
-- [ ] Vista de resultados: original, máscara, reconstrucción, incertidumbre.
-- [ ] Estados de UI: idle / cargando / éxito / error.
-- [ ] Mock de API y estructura de respuesta alineada al contrato.
-- [ ] Advertencias de confianza y limitaciones científicas.
-- [ ] Exportación básica (imagen/JSON mock).
+### Fase 2 — Núcleo científico y calibración
+- [ ] Calibración de incertidumbre (cobertura 1σ/2σ, error vs std).
+- [ ] Fidelidad física por modalidad.
+- [ ] Trust filter y diagnóstico de calibración en UI.
+**Gate:** incertidumbre útil y calibrada.
 
-**Definición de listo (MVP v0):** se puede cargar una imagen, elegir modalidad y tipo de daño, ejecutar una reconstrucción simulada y visualizar resultado + mapa de incertidumbre + advertencias.
+### Fase 3 — Evaluación batch y casos de fallo
+- [ ] Inferencia 122x6 + export de resultados.
+- [ ] Benchmark por modalidad x máscara.
+- [ ] Galería de éxitos/fallos.
+**Gate:** entregables completos para jurado.
 
-### Fase 2 — Integración backend/ML mínima
-- [ ] Acordar contrato API final.
-- [ ] Conectar frontend con `POST /api/reconstruct` y `GET /api/health`.
-- [ ] Manejar errores reales y tiempos de procesamiento.
-
-### Fase 3 — Calidad científica y robustez
-- [ ] Soporte completo de los 6 tipos de máscaras.
-- [ ] Mejorar visualización de incertidumbre (escala/leyenda/umbrales).
-- [ ] Comparación con ground truth y métricas (cuando aplique).
-- [ ] Documentar casos de fallo.
-
-### Fase 4 — Demo y entrega
-- [ ] Pulir UX para demo.
-- [ ] Documentar método, límites y resultados.
-- [ ] Preparar casos reproducibles.
+### Fase 4 — Reporte y demo
+- [ ] Write-up corto (método, calibración, fallos).
+- [ ] Demo de 3 minutos + video de respaldo.
+**Gate:** demo estable y reproducible.
 
 ## MVP v0 (lo que vamos a construir primero)
 

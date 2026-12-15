@@ -1,122 +1,149 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, API_URL, USE_MOCK } from './services/api.js'
+import InputPanel from './components/InputPanel.jsx'
+import ResultGrid from './components/ResultGrid.jsx'
+import MetricsPanel from './components/MetricsPanel.jsx'
+import TrustPanel from './components/TrustPanel.jsx'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+function downloadJson(result) {
+  // Se omiten las imágenes en base64 para que el JSON sea legible.
+  const rest = Object.fromEntries(
+    Object.entries(result).filter(([k]) => !k.endsWith('_image')),
   )
+  const blob = new Blob([JSON.stringify(rest, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${result.sample_id ?? 'imagen'}-${result.mask_type}-resultado.json`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
-export default App
+export default function App() {
+  const [catalog, setCatalog] = useState(null)
+  const [catalogState, setCatalogState] = useState('loading')
+  const [source, setSource] = useState({ kind: 'none' })
+  const [maskType, setMaskType] = useState('random_lines')
+  const [percentage, setPercentage] = useState(20)
+  const [seed, setSeed] = useState(42)
+  const [status, setStatus] = useState('idle') // idle | loading | success | error
+  const [result, setResult] = useState(null)
+  const [error, setError] = useState('')
+  const controller = useRef(null)
+
+  const fetchCatalog = useCallback(() => {
+    api
+      .samples()
+      .then((c) => {
+        setCatalog(c)
+        setCatalogState('ready')
+        const first = Object.values(c.samples).flat()[0]
+        if (first) setSource((s) => (s.kind === 'none' ? { kind: 'sample', id: first.id, name: first.name } : s))
+      })
+      .catch(() => setCatalogState('error'))
+  }, [])
+
+  const retryCatalog = useCallback(() => {
+    setCatalogState('loading')
+    fetchCatalog()
+  }, [fetchCatalog])
+
+  useEffect(() => {
+    fetchCatalog()
+  }, [fetchCatalog])
+
+  async function run() {
+    controller.current?.abort()
+    const ctrl = new AbortController()
+    controller.current = ctrl
+    setStatus('loading')
+    setError('')
+    const base = { mask_type: maskType, mask_params: { percentage, seed } }
+    const input =
+      source.kind === 'sample' ? { sample_id: source.id, ...base } : { image: source.file, ...base }
+    try {
+      const res = await api.predict(input, ctrl.signal)
+      setResult(res)
+      setStatus('success')
+    } catch (e) {
+      if (e.name === 'AbortError') return
+      setError(
+        e.status
+          ? `${e.message} (código ${e.status})`
+          : `No se pudo contactar con el backend en ${API_URL}. ¿Está corriendo «npm start» en backend/?`,
+      )
+      setStatus('error')
+    }
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <div>
+          <h1>MicroRestore</h1>
+          <p className="muted">Reconstrucción de imágenes de microscopía con mapa de incertidumbre</p>
+        </div>
+        <span className={`badge${USE_MOCK ? ' mock' : ''}`}>
+          {USE_MOCK ? 'Modo mock (datos de ejemplo)' : `API: ${API_URL}`}
+        </span>
+      </header>
+
+      <main className="layout">
+        <InputPanel
+          catalog={catalog}
+          catalogState={catalogState}
+          onRetryCatalog={retryCatalog}
+          source={source}
+          onSource={setSource}
+          maskType={maskType}
+          onMaskType={setMaskType}
+          percentage={percentage}
+          onPercentage={setPercentage}
+          seed={seed}
+          onSeed={setSeed}
+          onRun={run}
+          running={status === 'loading'}
+        />
+
+        <div className="results" aria-live="polite">
+          {status === 'idle' && (
+            <section className="panel placeholder">
+              <h2>2 · Resultado</h2>
+              <p>Elige una muestra, el tipo de dato faltante y pulsa <strong>Reconstruir</strong>.</p>
+            </section>
+          )}
+          {status === 'error' && (
+            <section className="panel error" role="alert">
+              <h2>No se pudo reconstruir</h2>
+              <p>{error}</p>
+              <button type="button" onClick={run}>
+                Reintentar
+              </button>
+            </section>
+          )}
+          {status === 'loading' && !result && (
+            <section className="panel placeholder">
+              <p>Reconstruyendo…</p>
+            </section>
+          )}
+          {result && status !== 'error' && (
+            <div className={status === 'loading' ? 'stale' : ''}>
+              <section className="panel">
+                <div className="panel-head">
+                  <h2>2 · Resultado</h2>
+                  <button type="button" onClick={() => downloadJson(result)}>
+                    Descargar JSON
+                  </button>
+                </div>
+                <ResultGrid result={result} />
+              </section>
+              <TrustPanel result={result} />
+              <MetricsPanel metrics={result.metrics} hasGroundTruth={result.has_ground_truth} />
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}

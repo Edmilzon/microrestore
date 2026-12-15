@@ -1,10 +1,44 @@
 # MicroRestore · Reto 1.27
 
-Backend de microscopía con JavaScript, Node.js 24, API REST, Neon PostgreSQL y Vercel. Funciona sin FastAPI. Hay una demo local sin claves, un modo para guardar datos en Neon y dos funciones opcionales de Gemini. Este ZIP contiene el backend, clientes de prueba y ejemplos. La página principal de la API no es una aplicación gráfica.
+Backend de microscopía con JavaScript, Node.js 24 o 26, API REST, Neon PostgreSQL y Vercel. Funciona sin FastAPI. Hay una demo local sin claves, un modo para guardar datos en Neon y dos funciones opcionales de Gemini. Este ZIP contiene el backend, clientes de prueba y ejemplos. La página principal de la API no es una aplicación gráfica.
+
+## Conectar tu frontend con la versión 1.1.0
+
+Si ya tienes el backend anterior, conserva .env, .git y cualquier cambio propio. Copia el contenido actualizado dentro de tu carpeta backend, al mismo nivel que package.json. Incluye data-public/ al subir los cambios. No anides una segunda carpeta backend. La estructura de Neon no cambia.
+
+Desde esa carpeta ejecuta lo siguiente en PowerShell.
+
+```powershell
+npm ci
+npm run demo:front
+npm start
+```
+
+La demo abre un servidor temporal, prueba las tres solicitudes y guarda cinco vistas PNG y las respuestas JSON en outputs/frontend/. Al iniciar npm start deja la terminal abierta y comprueba http://127.0.0.1:3000/api/samples en el navegador. Si ya ocupas el puerto 3000, antes de npm start ejecuta $env:PORT=3001 y cambia el puerto en el cliente.
+
+| Función del frontend | Ruta | Datos |
+|---|---|---|
+| Selector de imágenes | GET /api/samples | 5 modalidades y miniaturas. La demo tiene 10 imágenes sintéticas |
+| Visor | POST /api/predict | Imagen enmascarada, media, desviación, máscara y error cuando hay referencia. Seis métricas |
+| Dashboard | GET /api/benchmark | 30 grupos, 60 casos y curva de calibración global de 13 puntos para el catálogo incluido |
+
+Comparte **examples/frontend/** con tu compañero. Allí están el cliente listo para importar, las declaraciones TypeScript, tres JSON de ejemplo, una colección de Postman y el contrato. No necesita tus claves. Para publicar en dominios diferentes configura ALLOWED_ORIGIN en el backend de Vercel con la URL del frontend. Consulta [la guía de integración](examples/frontend/README.md).
+
+### Sustituir las imágenes sintéticas
+
+Para un catálogo real organiza archivos monocanal completos de 256 × 256 en data/afm_height, data/pfm_amplitude, data/topography, data/kpfm y data/haadf_stem. Los formatos son PNG, TIFF o NPY. El generador toma hasta 180 referencias y un máximo de 4 MiB por archivo. Usa solo archivos que tengas autorización de publicar. Las muestras del catálogo se pueden reconstruir y consultar desde el navegador. Las imágenes privadas de Neon quedan fuera del catálogo.
+
+```bash
+npm run catalog -- data
+npm run benchmark
+npm test
+```
+
+Las dos primeras órdenes reemplazan el catálogo y el informe de data-public/. Incluye los cambios de esa carpeta en el siguiente despliegue y reinicia el servidor. Para restaurar las diez muestras incluidas ejecuta npm run catalog sin argumentos y vuelve a ejecutar npm run benchmark. Los JSON de examples/frontend/respuestas/ son ejemplos fijos de la demo. Para obtener nuevos ejemplos usa npm run demo:front. Las seis máscaras locales aproximan el problema del hackathon y deben contrastarse con el protocolo oficial.
 
 ## 1 · Ver un resultado ahora
 
-En Windows instala [Node.js 24](https://nodejs.org/), extrae el ZIP completo en una carpeta con permiso de escritura y haz doble clic en **PROBAR_WINDOWS.bat**. La primera instalación necesita Internet. También puedes abrir la carpeta donde está package.json en VS Code y usar la terminal.
+En Windows instala [Node.js 24 o 26](https://nodejs.org/), extrae el ZIP completo en una carpeta con permiso de escritura y haz doble clic en **PROBAR_WINDOWS.bat**. La primera instalación necesita Internet. También puedes abrir la carpeta donde está package.json en VS Code y usar la terminal.
 
 ```bash
 npm ci
@@ -71,13 +105,13 @@ Deja esa terminal abierta. Visita http://127.0.0.1:3000/api/health o importa **e
 npm run demo -- --url http://127.0.0.1:3000
 ```
 
-El archivo **API.md** detalla todas las rutas y campos. Si DATABASE_URL está configurada, npm start conserva el historial en Neon. Sin ella, en desarrollo local se guardan temporalmente hasta 30 imágenes, 60 máscaras y 30 reconstrucciones. Al cerrar el proceso se borra la memoria. Vercel exige Neon y un token. Descarga los ZIP que quieras conservar antes de borrar una imagen.
+El archivo **API.md** detalla todas las rutas y campos. Si DATABASE_URL está configurada, npm start conserva el historial en Neon. Sin ella, en desarrollo local se guardan temporalmente hasta 30 imágenes, 60 máscaras y 30 reconstrucciones. Al cerrar el proceso se borra la memoria. Las rutas privadas de historial requieren Neon y un token en Vercel. Las tres rutas nuevas de demostración funcionan en forma independiente. Descarga los ZIP que quieras conservar antes de borrar una imagen.
 
 ## 5 · Dónde programar
 
 | Carpeta | Contenido |
 |---|---|
-| api/ | Ocho funciones REST que ejecuta Vercel |
+| api/ | Once funciones REST que ejecuta Vercel |
 | config/ y models/ | Conexión con Neon, consultas SQL y memoria de prueba |
 | controllers/ | Manejo de las peticiones HTTP |
 | services/ | Carga, reconstrucción, Gemini y exportación ZIP |

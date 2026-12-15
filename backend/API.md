@@ -1,8 +1,20 @@
 # API REST de MicroRestore
 
-La base local es http://127.0.0.1:3000. En Vercel usa tu dominio HTTPS. Salvo GET /api/health, envía el encabezado **Authorization** con valor **Bearer TU_TOKEN** si hay API_TOKEN. En Vercel es obligatorio. La API devuelve JSON, excepto vistas PNG, descargas ZIP y eliminación sin cuerpo. Los errores se devuelven con un campo error.
+La base local es http://127.0.0.1:3000. En Vercel usa tu dominio HTTPS. Para las rutas privadas, envía el encabezado **Authorization** con valor **Bearer TU_TOKEN** si hay API_TOKEN. En Vercel es obligatorio para las rutas privadas. La API devuelve JSON, excepto vistas PNG, descargas ZIP y eliminación sin cuerpo. Los errores se devuelven con un campo error.
 
-## Recorrido mínimo
+## Contrato para el frontend
+
+El contrato de la versión 1.1 y las estructuras exactas de cada respuesta están en [examples/frontend/README.md](examples/frontend/README.md). Las tres rutas siguientes son públicas por defecto. Pueden protegerse con FRONT_PUBLIC=false. Las llamadas a Gemini desde predict siempre requieren un token de servidor y consentimiento.
+
+| Método | Endpoint | Resultado |
+|---|---|---|
+| GET | /api/samples | Catálogo de imágenes agrupadas por modalidad |
+| POST | /api/predict | Reconstrucción en una petición JSON o multipart/form-data. No guarda el historial |
+| GET | /api/benchmark | Resultados precalculados por modalidad y tipo de máscara y curva global |
+
+## Rutas de almacenamiento y generación
+
+GET /api/health es público. Los flujos siguientes son para el servidor o un cliente privado del equipo.
 
 Importa examples/MicroRestore.postman_collection.json. El flujo principal guarda los UUID en la colección. La carpeta opcional de Gemini requiere enableGemini=true y puede realizar dos solicitudes de pago. No compartas tokens al exportar.
 

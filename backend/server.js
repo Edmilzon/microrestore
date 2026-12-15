@@ -9,7 +9,11 @@ import history from './api/history.js';
 import metrics from './api/metrics.js';
 import download from './api/download.js';
 
-const routes = {health,images,masks,reconstruction,gemini,history,metrics,download};
+import samples from './api/samples.js';
+import predict from './api/predict.js';
+import benchmark from './api/benchmark.js';
+
+const routes = {samples,predict,benchmark,health,images,masks,reconstruction,gemini,history,metrics,download};
 
 export function startServer(port=3000) {
   const server=http.createServer(async (req,res)=>{

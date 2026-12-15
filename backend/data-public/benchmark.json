@@ -1,0 +1,2772 @@
+{
+  "method": "local",
+  "synthetic": true,
+  "generated_at": "2026-12-15T16:39:49.030Z",
+  "mask_params": {
+    "fraction": 0.2,
+    "seed": 42
+  },
+  "sample_count": 10,
+  "case_count": 60,
+  "metrics": {
+    "rmse": 0.08734354009017427,
+    "ssim": 0.7293338191639229,
+    "nll": -1.5106806967736555,
+    "coverage_1sigma": 0.6959003799732819,
+    "coverage_2sigma": 0.9314559996942439,
+    "error_std_corr": 0.33592948365646913
+  },
+  "valid_counts": {
+    "rmse": 60,
+    "ssim": 60,
+    "nll": 60,
+    "coverage_1sigma": 60,
+    "coverage_2sigma": 60,
+    "error_std_corr": 60
+  },
+  "calibration_curve": [
+    {
+      "sigma": 0,
+      "expected": 0,
+      "observed": 0
+    },
+    {
+      "sigma": 0.25,
+      "expected": 0.19741265136584743,
+      "observed": 0.21842439168005925
+    },
+    {
+      "sigma": 0.5,
+      "expected": 0.3829249225480262,
+      "observed": 0.40973774136026275
+    },
+    {
+      "sigma": 0.75,
+      "expected": 0.5467452952462636,
+      "observed": 0.569083585520783
+    },
+    {
+      "sigma": 1,
+      "expected": 0.6826894921370859,
+      "observed": 0.6959003799732819
+    },
+    {
+      "sigma": 1.25,
+      "expected": 0.7887004526662894,
+      "observed": 0.7888542850989957
+    },
+    {
+      "sigma": 1.5,
+      "expected": 0.8663855974622838,
+      "observed": 0.8552152696843376
+    },
+    {
+      "sigma": 1.75,
+      "expected": 0.9198816862723658,
+      "observed": 0.9015116277968592
+    },
+    {
+      "sigma": 2,
+      "expected": 0.9544997361036416,
+      "observed": 0.9314559996942439
+    },
+    {
+      "sigma": 2.25,
+      "expected": 0.9755510546899105,
+      "observed": 0.9508708030065259
+    },
+    {
+      "sigma": 2.5,
+      "expected": 0.9875806693484477,
+      "observed": 0.9633963932221189
+    },
+    {
+      "sigma": 2.75,
+      "expected": 0.9940404735298909,
+      "observed": 0.9717595015111654
+    },
+    {
+      "sigma": 3,
+      "expected": 0.9973002039367398,
+      "observed": 0.9777101241894578
+    }
+  ],
+  "groups": [
+    {
+      "modality": "afm_height",
+      "mask_type": "scan_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.02634698546815322,
+        "ssim": 0.9693028133961714,
+        "nll": -2.3864231248161136,
+        "coverage_1sigma": 0.7248774509803921,
+        "coverage_2sigma": 0.9631969975490196,
+        "error_std_corr": 0.25104342719065603
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.21863511029411764
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.41559436274509803
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.590609681372549
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7248774509803921
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8248314950980392
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8920419730392157
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9363511029411764
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9631969975490196
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9797794117647058
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9880514705882353
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9923023897058824
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9948682598039216
+        }
+      ]
+    },
+    {
+      "modality": "afm_height",
+      "mask_type": "random_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.03189746185840469,
+        "ssim": 0.9309076980298602,
+        "nll": -2.258970892818924,
+        "coverage_1sigma": 0.7140012254901962,
+        "coverage_2sigma": 0.9522824754901961,
+        "error_std_corr": 0.2471636717234191
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.21518841911764705
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.40927542892156865
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5816865808823529
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7140012254901962
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8084022671568627
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8777956495098039
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9233302696078431
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9522824754901961
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9703967524509804
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9816942401960784
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9872855392156863
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9913832720588236
+        }
+      ]
+    },
+    {
+      "modality": "afm_height",
+      "mask_type": "large_region",
+      "count": 2,
+      "masked_pixels_per_image": 12996,
+      "metrics": {
+        "rmse": 0.1582397689973844,
+        "ssim": 0.38033575431423916,
+        "nll": -0.26809194021971894,
+        "coverage_1sigma": 0.5802554632194521,
+        "coverage_2sigma": 0.8505309325946444,
+        "error_std_corr": 0.296603210670333
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.1394275161588181
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.28751154201292706
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.4423284087411511
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.5802554632194521
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.688057863958141
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.7608494921514313
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.8114035087719298
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.8505309325946444
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.8831178824253616
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9105493998153278
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9334410587873192
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9502539242843953
+        }
+      ]
+    },
+    {
+      "modality": "afm_height",
+      "mask_type": "small_holes",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.06269281291853052,
+        "ssim": 0.7667989218091312,
+        "nll": -1.460203192282734,
+        "coverage_1sigma": 0.6198596169985504,
+        "coverage_2sigma": 0.8759441519798581,
+        "error_std_corr": 0.3810188079163512
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.18276493476768138
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.3526359960326543
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.4974822613870451
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.6198596169985504
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7111085679407949
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.7833981841763943
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.8363851377126726
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.8759441519798581
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9074921797512779
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9280155642023347
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9446860456244754
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9570077058060578
+        }
+      ]
+    },
+    {
+      "modality": "afm_height",
+      "mask_type": "dropped_pixels",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.026107015516185304,
+        "ssim": 0.9699383621518985,
+        "nll": -2.395497000836311,
+        "coverage_1sigma": 0.7048905165178913,
+        "coverage_2sigma": 0.9599832150759137,
+        "error_std_corr": 0.22981751402082232
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.20511940184634164
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.40329594872968644
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5697337300679026
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7048905165178913
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8036545357442588
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8788433661402304
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9274052033264668
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9599832150759137
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9779507133592736
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9879453727016099
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9933623254749371
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9958419165331502
+        }
+      ]
+    },
+    {
+      "modality": "afm_height",
+      "mask_type": "early_stop",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.19864334559278035,
+        "ssim": 0.3176851452177357,
+        "nll": 0.3172686597095301,
+        "coverage_1sigma": 0.5363817401960784,
+        "coverage_2sigma": 0.8081341911764706,
+        "error_std_corr": 0.15348661026905358
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.12771905637254902
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.2576210171568627
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.4004289215686274
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.5363817401960784
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.630859375
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.6994868259803921
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.7598422181372549
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.8081341911764706
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.8448988970588236
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.8751148897058824
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9014629289215687
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9245174632352942
+        }
+      ]
+    },
+    {
+      "modality": "pfm_amplitude",
+      "mask_type": "scan_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.04756108778389627,
+        "ssim": 0.9698439306766287,
+        "nll": -2.222196672354251,
+        "coverage_1sigma": 0.7363664215686274,
+        "coverage_2sigma": 0.9678308823529411,
+        "error_std_corr": 0.6647705842616176
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.21629901960784315
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.4234834558823529
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.6035922181372548
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7363664215686274
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8294270833333333
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8961014093137255
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9399892769607843
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9678308823529411
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9840303308823529
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9923023897058824
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.99609375
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9977787990196079
+        }
+      ]
+    },
+    {
+      "modality": "pfm_amplitude",
+      "mask_type": "random_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.06403615806251381,
+        "ssim": 0.9236819764105014,
+        "nll": -1.9564769142230278,
+        "coverage_1sigma": 0.7556295955882353,
+        "coverage_2sigma": 0.9550398284313726,
+        "error_std_corr": 0.5542621719811494
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.24387254901960784
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.4689414828431373
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.6385952818627451
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7556295955882353
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8317248774509804
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.888671875
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9299938725490196
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9550398284313726
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9726945465686274
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9824601715686274
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9877450980392157
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9915747549019608
+        }
+      ]
+    },
+    {
+      "modality": "pfm_amplitude",
+      "mask_type": "large_region",
+      "count": 2,
+      "masked_pixels_per_image": 12996,
+      "metrics": {
+        "rmse": 0.2225309933108996,
+        "ssim": 0.3063871615792466,
+        "nll": 0.2356971786561954,
+        "coverage_1sigma": 0.5532086795937212,
+        "coverage_2sigma": 0.8369498307171437,
+        "error_std_corr": 0.12191502908823093
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.18828870421668206
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.3378731917513081
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.45583256386580484
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.5532086795937212
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.6256540473991998
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.7022160664819945
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.782202216066482
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.8369498307171437
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.8724607571560481
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9004309018159433
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9203601108033241
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9366728224068945
+        }
+      ]
+    },
+    {
+      "modality": "pfm_amplitude",
+      "mask_type": "small_holes",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.13278085971530335,
+        "ssim": 0.642544726631959,
+        "nll": -0.9242934497484984,
+        "coverage_1sigma": 0.7645532921339742,
+        "coverage_2sigma": 0.9175631342030975,
+        "error_std_corr": 0.39125023423043026
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.28530556191348133
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.5149538414587624
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.6684214541847868
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7645532921339742
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8263141832608529
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8674753948271916
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.8964293888761731
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9175631342030975
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9338902876325628
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9462500953688868
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.956702525368124
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9644846265354391
+        }
+      ]
+    },
+    {
+      "modality": "pfm_amplitude",
+      "mask_type": "dropped_pixels",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.05504764634189255,
+        "ssim": 0.9668299117628883,
+        "nll": -2.130498696995443,
+        "coverage_1sigma": 0.7180514229037919,
+        "coverage_2sigma": 0.9533455405508506,
+        "error_std_corr": 0.590511189136123
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.21057450217441062
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.4204623483634699
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5926985580224308
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7180514229037919
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.810101472495613
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8752956435492485
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9230182345311666
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9533455405508506
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9737926298924239
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9847409781033036
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9913405050736248
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9944304570077058
+        }
+      ]
+    },
+    {
+      "modality": "pfm_amplitude",
+      "mask_type": "early_stop",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.22334226570397797,
+        "ssim": 0.24065287863468324,
+        "nll": -0.002757502164337157,
+        "coverage_1sigma": 0.5986902573529411,
+        "coverage_2sigma": 0.8791360294117647,
+        "error_std_corr": 0.2976794896461792
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.17451746323529413
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.3325674019607843
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.47487745098039214
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.5986902573529411
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7023207720588236
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.7793351715686274
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.8366268382352942
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.8791360294117647
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9116115196078431
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9337852328431373
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9479166666666667
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.958218443627451
+        }
+      ]
+    },
+    {
+      "modality": "topography",
+      "mask_type": "scan_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.02009755613361431,
+        "ssim": 0.9587473509330232,
+        "nll": -2.558749599048654,
+        "coverage_1sigma": 0.7040058210784313,
+        "coverage_2sigma": 0.9550015318627451,
+        "error_std_corr": 0.26077278579494395
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.20825674019607843
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.4036841299019608
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5705039828431373
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7040058210784313
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8049938725490196
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8747319240196079
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9224111519607843
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9550015318627451
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9749157475490196
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9841452205882353
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9899662990196079
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9934512867647058
+        }
+      ]
+    },
+    {
+      "modality": "topography",
+      "mask_type": "random_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.022736161818311354,
+        "ssim": 0.9117454326813542,
+        "nll": -2.4477619302477143,
+        "coverage_1sigma": 0.7116651348039216,
+        "coverage_2sigma": 0.9505974264705883,
+        "error_std_corr": 0.22696076598295978
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.2106311274509804
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.4111902573529412
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5754825367647058
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7116651348039216
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8061810661764706
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8749617034313726
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9197303921568627
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9505974264705883
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9681372549019608
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.978170955882353
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.985140931372549
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9893152573529411
+        }
+      ]
+    },
+    {
+      "modality": "topography",
+      "mask_type": "large_region",
+      "count": 2,
+      "masked_pixels_per_image": 12996,
+      "metrics": {
+        "rmse": 0.08388555899411113,
+        "ssim": 0.5814372060865542,
+        "nll": -0.9882320063411556,
+        "coverage_1sigma": 0.8081332717759311,
+        "coverage_2sigma": 0.9786857494613728,
+        "error_std_corr": 0.37152485906273147
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.34145121575869497
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.5590566328100954
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.6995229301323485
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.8081332717759311
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8899276700523238
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.9402123730378578
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9647968605724839
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9786857494613728
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9858417974761465
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9896506617420745
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9921899045860265
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9937288396429671
+        }
+      ]
+    },
+    {
+      "modality": "topography",
+      "mask_type": "small_holes",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.03268513439045748,
+        "ssim": 0.7721976804917794,
+        "nll": -2.072765510158254,
+        "coverage_1sigma": 0.7552452887769894,
+        "coverage_2sigma": 0.9377431906614786,
+        "error_std_corr": 0.21365284606439117
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.250591287098497
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.46864271000228885
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.6353475242236972
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7552452887769894
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8319981689173723
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.881551842526894
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9148165102616923
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9377431906614786
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9528877698939497
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9634164950026703
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9715800717174029
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9777599755855649
+        }
+      ]
+    },
+    {
+      "modality": "topography",
+      "mask_type": "dropped_pixels",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.01974801995706059,
+        "ssim": 0.9596735680326095,
+        "nll": -2.5766193008449925,
+        "coverage_1sigma": 0.7005798428320744,
+        "coverage_2sigma": 0.9552529182879378,
+        "error_std_corr": 0.28120148137110135
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.20866712443732358
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.3991378652628367
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5688181887541008
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7005798428320744
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8048371099412528
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.877431906614786
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9262607766842146
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9552529182879378
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.97436484321355
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9855420767528802
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9908827344167239
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.993820096131838
+        }
+      ]
+    },
+    {
+      "modality": "topography",
+      "mask_type": "early_stop",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.09471178909250733,
+        "ssim": 0.5604027319107234,
+        "nll": -0.8779674743461524,
+        "coverage_1sigma": 0.8612515318627452,
+        "coverage_2sigma": 0.9877068014705883,
+        "error_std_corr": 0.45853435491314976
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.3196997549019608
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.5394837622549019
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.723077512254902
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.8612515318627452
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.9371553308823529
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.9698606004901961
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9829580269607843
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9877068014705883
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9908854166666667
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9928768382352942
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9947150735294117
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9962469362745098
+        }
+      ]
+    },
+    {
+      "modality": "kpfm",
+      "mask_type": "scan_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.013238567301442218,
+        "ssim": 0.9740608259350393,
+        "nll": -2.9384752569325965,
+        "coverage_1sigma": 0.6760493259803921,
+        "coverage_2sigma": 0.9611672794117647,
+        "error_std_corr": 0.044958072621514265
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.19282322303921567
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.3762637867647059
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5399050245098039
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.6760493259803921
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7867647058823529
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8684129901960784
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9257429534313726
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9611672794117647
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9818091299019608
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9933363970588236
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9980851715686274
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9994638480392157
+        }
+      ]
+    },
+    {
+      "modality": "kpfm",
+      "mask_type": "random_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.013899900520200091,
+        "ssim": 0.9528429978963542,
+        "nll": -2.887208654338709,
+        "coverage_1sigma": 0.6778875612745098,
+        "coverage_2sigma": 0.9588311887254902,
+        "error_std_corr": 0.11543614113797526
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.19669117647058823
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.38066789215686275
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5431602328431373
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.6778875612745098
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7852328431372549
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8673789828431373
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.923406862745098
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9588311887254902
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9796262254901961
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9912300857843137
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9967830882352942
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9991574754901962
+        }
+      ]
+    },
+    {
+      "modality": "kpfm",
+      "mask_type": "large_region",
+      "count": 2,
+      "masked_pixels_per_image": 12996,
+      "metrics": {
+        "rmse": 0.21829873884322926,
+        "ssim": 0.5255667404148088,
+        "nll": -0.401496933083902,
+        "coverage_1sigma": 0.5962988611880579,
+        "coverage_2sigma": 0.9527162203755002,
+        "error_std_corr": 0.6187343030392415
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.16335795629424438
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.30417051400430906
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.4499461372730071
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.5962988611880579
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7334179747614651
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.841605109264389
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9235149276700523
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9527162203755002
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9667205293936596
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9758387196060326
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9826485072329948
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9884964604493691
+        }
+      ]
+    },
+    {
+      "modality": "kpfm",
+      "mask_type": "small_holes",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.027020540106623366,
+        "ssim": 0.8901579510878156,
+        "nll": -2.3365418669856384,
+        "coverage_1sigma": 0.7265201800564585,
+        "coverage_2sigma": 0.9505989166094453,
+        "error_std_corr": 0.39097392947122006
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.2459372854200046
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.44975967040512704
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.6036469062333105
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7265201800564585
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.814526588845655
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8769359884031434
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9214541847867552
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9505989166094453
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9682993820096132
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9808499275196461
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.987182421606775
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9918364232852674
+        }
+      ]
+    },
+    {
+      "modality": "kpfm",
+      "mask_type": "dropped_pixels",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.013385606861806334,
+        "ssim": 0.9746857312365247,
+        "nll": -2.9300133723932285,
+        "coverage_1sigma": 0.670748455024033,
+        "coverage_2sigma": 0.9549477378500039,
+        "error_std_corr": 0.0792241029353904
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.19222552834363316
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.37376974135957886
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5344090943770504
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.670748455024033
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7781719691767758
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8596551461051347
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9181353475242237
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9549477378500039
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9784084840161745
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.99057755397879
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9965667200732433
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9987792782482643
+        }
+      ]
+    },
+    {
+      "modality": "kpfm",
+      "mask_type": "early_stop",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.15325185484235024,
+        "ssim": 0.6293967607831563,
+        "nll": -0.5667307997158106,
+        "coverage_1sigma": 0.8495327818627451,
+        "coverage_2sigma": 0.9975107230392157,
+        "error_std_corr": 0.4247864329065115
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.35340073529411764
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.5624234068627452
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.7090609681372548
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.8495327818627451
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.9258195465686274
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.965265012254902
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9854090073529411
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9975107230392157
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9987745098039216
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9994638480392157
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9997702205882353
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9998468137254902
+        }
+      ]
+    },
+    {
+      "modality": "haadf_stem",
+      "mask_type": "scan_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.034901254908726434,
+        "ssim": 0.9820431293717077,
+        "nll": -2.335207060822733,
+        "coverage_1sigma": 0.6912147671568627,
+        "coverage_2sigma": 0.9631204044117647,
+        "error_std_corr": 0.7827865225697964
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.1986060049019608
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.3830039828431373
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5487132352941176
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.6912147671568627
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8050321691176471
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.886297487745098
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9341299019607843
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9631204044117647
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9813878676470589
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9907705269607843
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.995327818627451
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9978553921568627
+        }
+      ]
+    },
+    {
+      "modality": "haadf_stem",
+      "mask_type": "random_lines",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.05950719744324735,
+        "ssim": 0.9355089050740572,
+        "nll": -1.9481535337512326,
+        "coverage_1sigma": 0.7179457720588236,
+        "coverage_2sigma": 0.9469592524509804,
+        "error_std_corr": 0.5093063747734858
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.22357536764705882
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.4279641544117647
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5943244485294117
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7179457720588236
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.8104319852941176
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8755744485294118
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9196537990196079
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9469592524509804
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9636948529411764
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9730009191176471
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9795496323529411
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9833792892156863
+        }
+      ]
+    },
+    {
+      "modality": "haadf_stem",
+      "mask_type": "large_region",
+      "count": 2,
+      "masked_pixels_per_image": 12996,
+      "metrics": {
+        "rmse": 0.18592939079376125,
+        "ssim": 0.18691689345002865,
+        "nll": 0.2756940778755065,
+        "coverage_1sigma": 0.7193367189904587,
+        "coverage_2sigma": 0.8680363188673439,
+        "error_std_corr": 0.059123329160733415
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.21602800861803634
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.45040781779008926
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.6195752539242845
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.7193367189904587
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.780855647891659
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8183287165281625
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.8473376423514927
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.8680363188673439
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.8873884272083719
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9009310557094491
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9115497076023392
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9203985841797476
+        }
+      ]
+    },
+    {
+      "modality": "haadf_stem",
+      "mask_type": "small_holes",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.1389380885232857,
+        "ssim": 0.6053125452401085,
+        "nll": -0.09621508196211394,
+        "coverage_1sigma": 0.6595712214847028,
+        "coverage_2sigma": 0.8689631494621195,
+        "error_std_corr": 0.2987957657169814
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.17250324254215305
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.36255436026550697
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5311665522240024
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.6595712214847028
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7455558098725872
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8042267490653849
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.8419928282597086
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.8689631494621195
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.8863584344243534
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9001297016861219
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9112687876707103
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9207293812466621
+        }
+      ]
+    },
+    {
+      "modality": "haadf_stem",
+      "mask_type": "dropped_pixels",
+      "count": 2,
+      "masked_pixels_per_image": 13107,
+      "metrics": {
+        "rmse": 0.035806700964516915,
+        "ssim": 0.98156439131676,
+        "nll": -2.320916914263808,
+        "coverage_1sigma": 0.6931792172121767,
+        "coverage_2sigma": 0.9595635919737545,
+        "error_std_corr": 0.6037416235352875
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.21194781414511332
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.3971923399710079
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5605020218204013
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.6931792172121767
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7978179598687725
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.8751049057755398
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.9270618753337911
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.9595635919737545
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.9790188448920424
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9902723735408561
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9946593423361563
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.996910048065919
+        }
+      ]
+    },
+    {
+      "modality": "haadf_stem",
+      "mask_type": "early_stop",
+      "count": 2,
+      "masked_pixels_per_image": 13056,
+      "metrics": {
+        "rmse": 0.20303773994005397,
+        "ssim": 0.11284445236034177,
+        "nll": 0.1393838622451682,
+        "coverage_1sigma": 0.6510799632352942,
+        "coverage_2sigma": 0.8763403799019608,
+        "error_std_corr": 0.15784887850229462
+      },
+      "valid_counts": {
+        "rmse": 2,
+        "ssim": 2,
+        "nll": 2,
+        "coverage_1sigma": 2,
+        "coverage_2sigma": 2,
+        "error_std_corr": 2
+      },
+      "calibration_curve": [
+        {
+          "sigma": 0,
+          "expected": 0,
+          "observed": 0
+        },
+        {
+          "sigma": 0.25,
+          "expected": 0.19741265136584743,
+          "observed": 0.23862591911764708
+        },
+        {
+          "sigma": 0.5,
+          "expected": 0.3829249225480262,
+          "observed": 0.4185431985294118
+        },
+        {
+          "sigma": 0.75,
+          "expected": 0.5467452952462636,
+          "observed": 0.5490579044117647
+        },
+        {
+          "sigma": 1,
+          "expected": 0.6826894921370859,
+          "observed": 0.6510799632352942
+        },
+        {
+          "sigma": 1.25,
+          "expected": 0.7887004526662894,
+          "observed": 0.7344515931372549
+        },
+        {
+          "sigma": 1.5,
+          "expected": 0.8663855974622838,
+          "observed": 0.7974111519607843
+        },
+        {
+          "sigma": 1.75,
+          "expected": 0.9198816862723658,
+          "observed": 0.8435585171568627
+        },
+        {
+          "sigma": 2,
+          "expected": 0.9544997361036416,
+          "observed": 0.8763403799019608
+        },
+        {
+          "sigma": 2.25,
+          "expected": 0.9755510546899105,
+          "observed": 0.8954886642156863
+        },
+        {
+          "sigma": 2.5,
+          "expected": 0.9875806693484477,
+          "observed": 0.9103477328431373
+        },
+        {
+          "sigma": 2.75,
+          "expected": 0.9940404735298909,
+          "observed": 0.9222196691176471
+        },
+        {
+          "sigma": 3,
+          "expected": 0.9973002039367398,
+          "observed": 0.9330958946078431
+        }
+      ]
+    }
+  ],
+  "aggregation": {
+    "unit": "Cada caso corresponde a una imagen y una máscara. Las métricas se calculan en las posiciones ocultas.",
+    "mean": "Cada caso válido pesa lo mismo, sin ponderar por número de píxeles. Se omiten los valores nulos. valid_counts indica cuántos casos aportan a cada métrica.",
+    "calibration": "Las coberturas son fracciones entre 0 y 1. Cada punto promedia la cobertura observada por caso para el mismo múltiplo de la desviación estándar. La cobertura esperada supone errores normales centrados.",
+    "limits": "Las muestras son sintéticas y están normalizadas de 0 a 1. Los resultados solo describen esta demostración."
+  }
+}

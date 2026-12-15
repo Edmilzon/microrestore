@@ -1,11 +1,11 @@
 {
   "name": "microrestore-neon",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "API REST para reconstrucción de imágenes de microscopía. Reto 1.27",
   "engines": {
-    "node": "24.x"
+    "node": "24.x || 26.x"
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
@@ -14,11 +14,15 @@
     "demo": "node --env-file-if-exists=.env scripts/demo.js",
     "init-db": "node --env-file-if-exists=.env scripts/init-db.js",
     "token": "node scripts/token.js",
-    "lote": "node scripts/lote.js"
+    "lote": "node scripts/lote.js",
+    "catalog": "node scripts/catalog.js",
+    "benchmark": "node scripts/benchmark.js",
+    "test:front": "node --test tests/frontend.test.js",
+    "demo:front": "node --env-file-if-exists=.env scripts/demo-front.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",
-    "fflate": "0.8.2",
-    "sharp": "0.34.5"
+    "fflate": "0.8.4",
+    "sharp": "0.35.6"
   }
 }

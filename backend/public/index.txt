@@ -1,3 +1,5 @@
-MicroRestore 1.27 | API REST
-Comprobar el servicio en GET /api/health.
-Las demás rutas requieren autorización en el despliegue.
+MicroRestore 1.1 | Reto 1.27 | API REST
+GET  /api/samples       Muestras por modalidad y miniaturas
+POST /api/predict       Reconstrucción, mapas y métricas
+GET  /api/benchmark     Comparativas y calibración global
+GET  /api/health        Estado del almacenamiento y configuración

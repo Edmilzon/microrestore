@@ -173,16 +173,59 @@ npm run preview  # previsualizar build
 npm run lint     # lint con oxlint
 ```
 
-## Roadmap (propuesto)
+## Fases de desarrollo (plan)
 
-- [ ] **Fase 1 — Exploración:** revisar dataset y repositorio oficial del desafío.
-- [ ] **Fase 2 — Análisis:** visualizar modalidades y patrones de pérdida.
-- [ ] **Fase 3 — Baseline:** reconstrucción inicial (método clásico).
-- [ ] **Fase 4 — Modelo IA:** entrenamiento de modelo de inpainting.
-- [ ] **Fase 5 — Incertidumbre:** múltiples predicciones + mapa de confianza.
-- [ ] **Fase 6 — Validación:** métricas y comparación con ground truth.
-- [ ] **Fase 7 — Optimización:** análisis de fallos y mejoras.
-- [ ] **Fase 8 — Presentación:** demo web, documentación y resultados.
+### Fase 0 — Setup y alineación (completada)
+- [x] Inicializar repo y frontend (React + Vite).
+- [x] Crear documentación base (`README.md`, `AGENTS.md`).
+- [x] Definir fases y MVP.
+
+### Fase 1 — MVP web (frontend-first) **(siguiente)**
+Objetivo: demo funcional en UI con datos mock, sin depender del backend.
+
+- [ ] Limpiar plantilla inicial y crear layout base.
+- [ ] Formulario de entrada: imagen + modalidad + tipo de dato faltante.
+- [ ] Vista de resultados: original, máscara, reconstrucción, incertidumbre.
+- [ ] Estados de UI: idle / cargando / éxito / error.
+- [ ] Mock de API y estructura de respuesta alineada al contrato.
+- [ ] Advertencias de confianza y limitaciones científicas.
+- [ ] Exportación básica (imagen/JSON mock).
+
+**Definición de listo (MVP v0):** se puede cargar una imagen, elegir modalidad y tipo de daño, ejecutar una reconstrucción simulada y visualizar resultado + mapa de incertidumbre + advertencias.
+
+### Fase 2 — Integración backend/ML mínima
+- [ ] Acordar contrato API final.
+- [ ] Conectar frontend con `POST /api/reconstruct` y `GET /api/health`.
+- [ ] Manejar errores reales y tiempos de procesamiento.
+
+### Fase 3 — Calidad científica y robustez
+- [ ] Soporte completo de los 6 tipos de máscaras.
+- [ ] Mejorar visualización de incertidumbre (escala/leyenda/umbrales).
+- [ ] Comparación con ground truth y métricas (cuando aplique).
+- [ ] Documentar casos de fallo.
+
+### Fase 4 — Demo y entrega
+- [ ] Pulir UX para demo.
+- [ ] Documentar método, límites y resultados.
+- [ ] Preparar casos reproducibles.
+
+## MVP v0 (lo que vamos a construir primero)
+
+**Incluye:**
+- Carga de imagen.
+- Selección de modalidad (AFM Height, PFM Amplitude, Topography, KPFM, HAADF-STEM).
+- Selección de tipo de dato faltante (scan lines, random lines, large regions, small holes, dropped pixels, early stopped scans).
+- Botón "Reconstruir" (simulado con mock).
+- Visualización en 4 paneles: Original / Máscara / Reconstrucción / Incertidumbre.
+- Mensajes de confianza/advertencia.
+- Descarga básica de resultados (mock).
+
+**No incluye (todavía):**
+- autenticación,
+- historial,
+- entrenamiento desde la web,
+- detección automática real de máscara,
+- métricas científicas reales en producción.
 
 ## Equipo y roles (propuesto)
 

@@ -51,3 +51,19 @@ Alternativa sin endpoint nuevo: el frontend llama a `POST /api/predict` por caso
 ### 5. Detalles menores (no bloquean)
 - [ ] Con imagen subida, `POST /api/predict` devuelve `modality: null` y `sample_id: null`. El frontend puede enviar `modality`, pero conviene devolverlo en la respuesta.
 - [ ] RMSE y NLL dependen de la escala de la imagen (con un PNG de 8 bits dio RMSE 34.5). Propuesta: agregar `rmse_normalized` en [0, 1] a `metrics` para poder comparar entre imágenes y modalidades.
+
+### 6. Una sola llamada para imagen y matriz (mejora, no bloquea)
+El filtro de confianza necesita las matrices (`format: "matrix"`), pero ese formato no devuelve los PNG. Hoy el frontend hace una segunda llamada a `POST /api/predict` con los mismos parámetros y semilla cuando el usuario activa el filtro. Propuesta: aceptar `format: "both"` que devuelva los PNG y, además, las matrices:
+
+```json
+POST /api/predict
+{ "sample_id": "afm-height-01", "mask_type": "random_lines", "mask_params": { "percentage": 20, "seed": 42 }, "format": "both" }
+```
+```json
+{
+  "masked_image": "<png base64>", "mean_image": "<png base64>", "std_image": "<png base64>",
+  "mask_image": "<png base64>", "abs_error_image": "<png base64>",
+  "matrices": { "mean": [[0.0]], "std": [[0.0]], "mask": [[0]], "abs_error": [[0.0]] },
+  "scales": { "std_image": { "min": 0, "max": 0.045 } }
+}
+```

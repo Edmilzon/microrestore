@@ -1,0 +1,59 @@
+// Lógica del trust filter. Trabaja con las matrices de POST /api/predict (format: 'matrix').
+// Las matrices vienen normalizadas a [0, 1]; con scales[mapa] se recuperan las unidades:
+//   valor_real = min + valor * (max - min)
+
+export function toUnits(value, scale) {
+  return scale ? scale.min + value * (scale.max - scale.min) : value
+}
+
+// Valores de σ (en unidades reales) de los píxeles faltantes, ordenados de menor a mayor.
+export function missingSigmas(matrix) {
+  const { std_image: std, mask_image: mask, scales } = matrix
+  const out = []
+  for (let y = 0; y < mask.length; y++) {
+    for (let x = 0; x < mask[y].length; x++) {
+      if (mask[y][x] > 0.5) out.push(toUnits(std[y][x], scales?.std_image))
+    }
+  }
+  return out.sort((a, b) => a - b)
+}
+
+// Umbral de σ que deja confiable al `keepPercent` % de los huecos con menor σ.
+export function thresholdFor(sortedSigmas, keepPercent) {
+  if (!sortedSigmas.length) return 0
+  if (keepPercent >= 100) return Infinity
+  const k = Math.floor((sortedSigmas.length * keepPercent) / 100)
+  return k <= 0 ? -Infinity : sortedSigmas[k - 1]
+}
+
+// Resumen del filtro. Si hay error real (abs_error_image) compara el error medio
+// de las zonas confiables contra las descartadas: así se ve si σ señala dónde falla.
+export function trustStats(matrix, threshold) {
+  const { std_image: std, mask_image: mask, abs_error_image: err, scales } = matrix
+  let missing = 0
+  let trusted = 0
+  let errTrusted = 0
+  let errRejected = 0
+  for (let y = 0; y < mask.length; y++) {
+    for (let x = 0; x < mask[y].length; x++) {
+      if (mask[y][x] <= 0.5) continue
+      missing++
+      const ok = toUnits(std[y][x], scales?.std_image) <= threshold
+      if (ok) trusted++
+      if (err) {
+        const e = toUnits(err[y][x], scales?.abs_error_image)
+        if (ok) errTrusted += e
+        else errRejected += e
+      }
+    }
+  }
+  const rejected = missing - trusted
+  return {
+    missing,
+    trusted,
+    rejected,
+    trustedFraction: missing ? trusted / missing : 0,
+    meanErrorTrusted: err && trusted ? errTrusted / trusted : null,
+    meanErrorRejected: err && rejected ? errRejected / rejected : null,
+  }
+}

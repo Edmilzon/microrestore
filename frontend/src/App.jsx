@@ -4,6 +4,7 @@ import InputPanel from './components/InputPanel.jsx'
 import ResultGrid from './components/ResultGrid.jsx'
 import MetricsPanel from './components/MetricsPanel.jsx'
 import TrustPanel from './components/TrustPanel.jsx'
+import TrustFilter from './components/TrustFilter.jsx'
 import Benchmark from './components/Benchmark.jsx'
 import './App.css'
 
@@ -30,6 +31,8 @@ export default function App() {
   const [seed, setSeed] = useState(42)
   const [status, setStatus] = useState('idle') // idle | loading | success | error
   const [result, setResult] = useState(null)
+  const [lastInput, setLastInput] = useState(null) // petición de la última reconstrucción
+  const [runId, setRunId] = useState(0)
   const [error, setError] = useState('')
   const [view, setView] = useState('viewer') // viewer | benchmark
   const controller = useRef(null)
@@ -67,6 +70,8 @@ export default function App() {
     try {
       const res = await api.predict(input, ctrl.signal)
       setResult(res)
+      setLastInput(input)
+      setRunId((n) => n + 1)
       setStatus('success')
     } catch (e) {
       if (e.name === 'AbortError') return
@@ -160,6 +165,7 @@ export default function App() {
                 <ResultGrid result={result} />
               </section>
               <TrustPanel result={result} />
+              {lastInput && <TrustFilter key={runId} input={lastInput} />}
               <MetricsPanel metrics={result.metrics} hasGroundTruth={result.has_ground_truth} />
             </div>
           )}

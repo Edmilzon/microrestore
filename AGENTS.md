@@ -16,7 +16,7 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 ## Estado actual (actualizado: 2026-12-15)
 
 - [x] Carpeta base del repo creada.
-- [x] Frontend inicializado con **React 19 + Vite 8** en `frontend/`.
+- [x] Frontend inicializado con **React 19 + Vite 8 + TypeScript + Tailwind CSS 4** en `frontend/` (solo TypeScript y solo Tailwind, sin CSS propio).
 - [x] Documentación base creada (`AGENTS.md`, `README.md`).
 - [x] Fases de desarrollo y MVP definidos.
 - [x] Análisis operativo del equipo revisado y documentado (con ajustes de realismo).
@@ -27,6 +27,8 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] Benchmark precalculado (10 muestras × 6 máscaras = 60 casos) en `backend/data-public/benchmark.json`.
 - [x] **MVP v0 del frontend implementado** contra la API real (sin mocks): selector de muestras, subida de imagen, controles de máscara, visor de 5 mapas, métricas, advertencias de confianza y descarga PNG/JSON.
 - [x] **Dashboard de benchmark** (pestaña): resumen global, tabla modalidad × máscara con selector de métrica y curva de calibración.
+- [x] **Fase 2 del frontend completa:** filtro de confianza, diagnóstico error vs σ y zoom/pan sincronizado entre los 5 mapas (con cruz de píxel compartida).
+- [x] **Rediseño visual** oscuro con navbar, hero animado y paleta violeta/cian/naranja (frío = media reconstruida, cálido = incertidumbre), sin efectos neón.
 - [x] Frontend verificado contra el backend local (cliente real, las 6 máscaras, errores y CORS). Falta probarlo contra Vercel.
 - [ ] Pasar al backend la lista `frontend/apis_faltantes.md` (datos oficiales, calibración, URL de Vercel, galería de fallos).
 - [ ] Incorporar las **122 imágenes oficiales** del desafío (hoy solo hay 10 sintéticas).
@@ -35,7 +37,7 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [ ] (Opcional) Modelo ML (U-Net + MC Dropout / ensembles) para comparar con el baseline.
 - [ ] Actualizar `README.md` raíz con el stack y contrato reales.
 
-**En qué estamos trabajando ahora:** **Fase 1 del frontend cerrada.** Siguiente: Fase 2 del frontend (trust filter, diagnóstico error vs σ, zoom/pan sincronizado). Lo que el frontend no puede resolver solo se anota en `frontend/apis_faltantes.md` para el backend.
+**En qué estamos trabajando ahora:** **Fases 1 y 2 del frontend cerradas.** Lo que sigue depende del backend (122 imágenes oficiales, calibración de σ, URL de Vercel) y de la Fase 3 (galería éxito vs fallo). Lo que el frontend no puede resolver solo se anota en `frontend/apis_faltantes.md`. Pendiente: revisión visual en navegador por el equipo (lo construido se verificó con typecheck, lint, build y render, no en pantalla).
 
 ## Estructura del repositorio
 
@@ -43,16 +45,26 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 microrestore/
 ├── AGENTS.md              # Contexto vivo para agentes/colaboradores (este archivo)
 ├── README.md              # Documentación general del proyecto (pendiente de actualizar)
-├── frontend/              # App web (React 19 + Vite 8) - interfaz de usuario
+├── frontend/              # App web (React 19 + Vite 8 + TypeScript + Tailwind CSS 4)
 │   ├── apis_faltantes.md  # Pendientes para el backend (rutas y formato JSON)
 │   ├── .env.example       # VITE_API_URL (por defecto http://127.0.0.1:3000)
+│   ├── tsconfig.json, vite.config.ts
 │   ├── src/
-│   │   ├── App.jsx        # Pestañas Reconstrucción / Benchmark, flujo y estados
-│   │   ├── components/    # InputPanel, ResultGrid, MetricsPanel, TrustPanel, Benchmark, BenchmarkTable, CalibrationChart
-│   │   └── services/      # api.js, microrestore.js(+.d.ts), labels.js, warnings.js, benchmark.js
+│   │   ├── main.tsx, App.tsx   # Navbar, vistas Reconstrucción / Benchmark, flujo y estados
+│   │   ├── index.css           # Tailwind + tokens de color y fuentes (@theme)
+│   │   ├── components/
+│   │   │   ├── Navbar, Hero, FieldCanvas          # Navbar y banda con campo de píxeles animado
+│   │   │   ├── InputPanel                         # Catálogo por modalidad, subida, máscara, % y semilla
+│   │   │   ├── ResultGrid, ZoomViewport           # 5 mapas con zoom/pan sincronizado y cruz compartida
+│   │   │   ├── MetricsPanel, TrustPanel, Alert    # Métricas y advertencias de confianza
+│   │   │   ├── UncertaintyTools                   # Pide matrices una vez y alimenta las dos siguientes
+│   │   │   ├── TrustFilter                        # Umbral de σ: resalta/oculta huecos poco fiables
+│   │   │   ├── ErrorDiagnostic, ErrorSigmaChart   # Error real vs σ por grupos
+│   │   │   ├── Benchmark, BenchmarkTable, CalibrationChart
+│   │   │   └── ui.ts                              # Clases de Tailwind compartidas
+│   │   └── services/   # api, microrestore (cliente + tipos), labels, warnings, benchmark, trust, diagnostic, view, types
 │   ├── public/
-│   ├── package.json
-│   └── vite.config.js
+│   └── package.json    # scripts: dev, build (tsc + vite), typecheck, lint
 └── backend/               # API REST en Node.js (desplegable en Vercel)
     ├── api/               # 11 funciones REST (una por ruta) que ejecuta Vercel
     ├── algorithms/        # Máscaras, interpolación, inpainting, incertidumbre, métricas, diagnósticos
@@ -73,7 +85,7 @@ microrestore/
 
 ## División de trabajo
 
-- **Frontend (Edmilzon, `frontend/`):** interfaces web, experiencia de usuario, visualización de resultados (entrada enmascarada, media, incertidumbre, error, máscara), métricas y calibración. Solo modifica `frontend/`. **No usa mocks**: consume la API real. La recepción y validación de imágenes (formatos, máscaras propias) la resuelve el backend; el frontend solo las envía por API.
+- **Frontend (Edmilzon, `frontend/`):** interfaces web, experiencia de usuario, visualización de resultados (entrada enmascarada, media, incertidumbre, error, máscara), métricas y calibración. Solo modifica `frontend/`, en TypeScript y con Tailwind (sin CSS propio). **No usa mocks**: consume la API real. La recepción y validación de imágenes (formatos, máscaras propias) la resuelve el backend; el frontend solo las envía por API.
 - **Backend + algoritmo (Juan Diego Romero, `backend/`):** API REST, carga/validación de imágenes, generador de 6 máscaras, reconstrucción mean + std, métricas, benchmark, almacenamiento y despliegue.
 - **ML/Ciencia (a definir en equipo):** mejoras del modelo, calibración con datos reales, validación física y documentación de modos de fallo.
 
@@ -152,7 +164,8 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 ```
 
 **Integración frontend:**
-- Ya copiados en `frontend/src/services/` (`microrestore.js` y `microrestore.d.ts`). `frontend/src/services/api.js` crea el cliente con `VITE_API_URL`.
+- El cliente y sus tipos viven en `frontend/src/services/microrestore.ts` (copia adaptada del kit del backend; lanza `ApiError` con `status`). `services/api.ts` crea el cliente con `VITE_API_URL`.
+- Para las herramientas de incertidumbre se hace una segunda llamada a `POST /api/predict` con `format: "matrix"` (mismos parámetros y semilla), porque ese formato no devuelve PNG. Propuesta de `format: "both"` en `apis_faltantes.md`.
 - `createMicroRestore(baseUrl)` expone `samples()`, `predict(input)`, `benchmark()`; `pngSrc()` agrega el prefijo `data:image/png;base64,`.
 - Sin mocks: para desarrollar hay que levantar el backend (`npm start` en `backend/`). Los JSON de `backend/examples/frontend/respuestas/` solo sirven como referencia del formato.
 - Ocultar el panel de error si `abs_error_image` no viene. Multiplicar coberturas × 100 para porcentajes. Los colores de `std_image` son relativos a cada mapa: mostrar `scales` como leyenda y no comparar colores entre mapas.
@@ -187,7 +200,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 
 ### Fase 1 — MVP punta a punta (en curso)
 - [x] Front: limpiar plantilla y crear layout base.
-- [x] Front: integrar `microrestore.js` con la API real (sin mocks).
+- [x] Front: integrar el cliente `microrestore.ts` con la API real (sin mocks).
 - [x] Front: flujo de entrada (muestra del catálogo o upload + tipo de máscara + porcentaje + semilla).
 - [x] Front: paneles (entrada enmascarada, media, std con leyenda de escala, error si hay referencia, máscara).
 - [x] Front: estados loading/success/error con reintento.
@@ -200,10 +213,10 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 - [ ] Mejorar fidelidad por modalidad (bordes, periodicidad, granos).
 - [ ] Calibrar std con datos reales (cobertura ~68 %/95 %; hoy 70 %/93 % en sintéticos).
 - [ ] Identificar fallos por modalidad × máscara.
-- [ ] Front: "Trust filter" (umbral de confianza).
+- [x] Front: "Trust filter" (umbral por percentil de σ; con referencia compara el error de la zona confiable vs descartada).
 - [x] Front: curva de calibración observada vs esperada (diagonal y = x) en la pestaña Benchmark.
-- [ ] Front: diagnóstico error vs σ por imagen.
-- [ ] Front: zoom/pan sincronizado (mejora).
+- [x] Front: diagnóstico error vs σ por imagen (10 grupos por cuantiles de σ frente a la recta gaussiana error ≈ 0,8·σ).
+- [x] Front: zoom/pan sincronizado (Ctrl + rueda, arrastrar, doble clic, teclado).
 **Gate:** la incertidumbre sube en regiones difíciles y está calibrada cuantitativamente.
 
 ### Fase 3 — Evaluación batch y casos de fallo
@@ -267,7 +280,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 - **Implementado:** baseline de interpolación clásica con std heurística + mínimo validado internamente (Node.js).
 - **Posible siguiente paso (opcional):** U-Net con MC Dropout o ensembles para comparar contra el baseline con las mismas máscaras y semilla.
 - Validación: error de reconstrucción + calibración de incertidumbre + revisión de plausibilidad física.
-- Demo web: React (frontend) + API Node.js (backend).
+- Demo web: React + TypeScript + Tailwind (frontend) y API Node.js (backend).
 
 ## Convenciones de trabajo
 
@@ -276,17 +289,20 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 - Si se cambia una decisión importante (API, estructura, flujo), actualizar este `AGENTS.md` y el `README.md`.
 - Backend: ejecutar `npm test` en `backend/` tras cada cambio (no requiere claves).
 - Frontend: sin mocks. Si falta una ruta o un dato, anotarlo en `frontend/apis_faltantes.md` (ruta + formato JSON propuesto) en vez de simularlo.
-- Frontend: `npm run lint` y `npm run build` antes de entregar cambios.
+- Frontend: `npm run typecheck`, `npm run lint` y `npm run build` antes de entregar cambios.
+- Frontend: solo TypeScript (`.ts`/`.tsx`) y solo clases de Tailwind; los colores salen de los tokens de `index.css` (`ink`, `signal`, `heat`, `violet`). Frío = reconstrucción, cálido = incertidumbre o error. Sin efectos de brillo neón.
+- Git: los commits y el push los hace el usuario; el agente no los ejecuta.
 - No subir `.env`, `node_modules/` ni `outputs/`.
 - Frontend: priorizar una UI clara para uso científico (mostrar incertidumbre y advertencias, no solo la imagen "bonita").
 
 ## Próximos pasos sugeridos
 
-1. Backend: atender `frontend/apis_faltantes.md` (122 imágenes oficiales, máscaras oficiales, calibración de σ, URL de Vercel y `ALLOWED_ORIGIN`).
-2. Frontend Fase 2: trust filter (umbral de confianza con el formato `matrix`), diagnóstico error vs σ y zoom/pan sincronizado.
+1. Backend: atender `frontend/apis_faltantes.md` (122 imágenes oficiales, máscaras oficiales, calibración de σ, URL de Vercel y `ALLOWED_ORIGIN`; opcional `format: "both"` y `rmse_normalized`).
+2. Equipo: revisar la interfaz en el navegador (diseño, zoom/pan, filtro de confianza) y reportar ajustes.
 3. Probar frontend contra el dominio de Vercel.
 4. Frontend Fase 3: galería éxito vs fallo (necesita ruta nueva o llamadas a `/api/predict` por caso).
-5. Regenerar catálogo y benchmark con las imágenes oficiales.
+5. Regenerar catálogo y benchmark con las imágenes oficiales y revisar los avisos de calibración.
+6. Fase 4: reporte corto, demo de 3 minutos y video de respaldo.
 
 ## Referencias
 

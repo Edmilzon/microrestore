@@ -17,14 +17,16 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 
 - [x] Carpeta base del repo creada.
 - [x] Frontend inicializado con **React + Vite** en `frontend/`.
-- [ ] Definir alcance del MVP web (pantallas, flujo, contrato API).
-- [ ] Diseñar/implementar UI base del frontend.
+- [x] Documentación base creada (`AGENTS.md`, `README.md`).
+- [x] Fases de desarrollo y MVP definidos (este documento).
+- [ ] Implementar MVP v0 del frontend (UI + mock).
+- [ ] Acordar contrato API final con backend.
+- [ ] Integrar frontend con backend real.
 - [ ] Backend (servicios) pendiente (lo trabajará el compañero).
-- [ ] Integración frontend-backend pendiente.
 - [ ] Pipeline de ML (baseline, modelo, incertidumbre) pendiente.
 - [ ] Datos del desafío no incorporados aún al repo.
 
-**En qué estamos trabajando ahora:** puesta en marcha del proyecto web (frontend React) y definición de contexto/documentación base.
+**En qué estamos trabajando ahora:** listo para empezar desarrollo del **MVP v0 frontend** (interfaz con datos mock).
 
 ## Estructura del repositorio
 
@@ -47,16 +49,71 @@ microrestore/
 - **Backend (compañero):** servicios/API para carga de imágenes, ejecución de inferencia, entrega de resultados y metadatos.
 - **ML/Ciencia (a definir en equipo):** modelo de inpainting, incertidumbre, métricas y validación física.
 
-## Producto web propuesto (MVP)
+## Fases de desarrollo (problema + producto)
 
-Flujo pensado para la demo:
+### Fase 0 — Setup y alineación (completada)
+- [x] Repo y frontend base (React + Vite).
+- [x] Documentación base (`README.md`, `AGENTS.md`).
+- [x] Definición de fases y MVP.
 
+### Fase 1 — MVP web (frontend-first, para empezar ya)
+**Objetivo:** tener una demo usable de punta a punta en UI, con datos mock, sin depender del backend.
+- [ ] Limpiar plantilla Vite y crear layout base de la app.
+- [ ] Implementar flujo de carga (imagen + modalidad + tipo de daño).
+- [ ] Implementar vista de resultados con 4 paneles: original, máscara, reconstrucción, incertidumbre.
+- [ ] Mostrar metadatos y advertencias (confianza, warnings, limitaciones).
+- [ ] Simular llamada API con mock (estado loading/success/error).
+- [ ] Habilitar descarga/exportación de resultados (al menos imágenes/JSON mock).
+- [ ] Dejar contrato API documentado y tipos/estructura de respuesta en frontend.
+
+**Criterio de listo (MVP v0):** un usuario puede cargar una imagen, elegir modalidad/daño, ejecutar una reconstrucción simulada y ver resultado + incertidumbre + advertencia.
+
+### Fase 2 — Integración backend/ML mínima
+**Objetivo:** reemplazar mock por servicio real.
+- [ ] Acordar contrato API final (request/response, errores, formatos).
+- [ ] Conectar `POST /api/reconstruct` y `GET /api/health`.
+- [ ] Manejar estados reales (timeout, error de modelo, formato inválido).
+- [ ] Validar visualización con respuestas reales del backend.
+
+### Fase 3 — Calidad científica y robustez
+**Objetivo:** hacer útil la herramienta para el caso del desafío.
+- [ ] Soportar/visualizar los 6 tipos de máscaras.
+- [ ] Mejorar mapa de incertidumbre (leyenda, escala, umbral de riesgo).
+- [ ] Mostrar comparación lado a lado y métricas cuando haya ground truth.
+- [ ] Documentar limitaciones y casos de fallo en la UI.
+
+### Fase 4 — Demo y entrega hackathon
+- [ ] Pulir UX/demo.
+- [ ] Documentar método, limitaciones y resultados.
+- [ ] Preparar casos de ejemplo reproducibles.
+
+## MVP v0 (alcance concreto para empezar)
+
+### Incluye (ahora)
+- Pantalla única (o flujo simple) con:
+  - panel de entrada: upload de imagen, selector de modalidad, selector de tipo de daño, botón "Reconstruir".
+  - panel de estado: idle / cargando / error / listo.
+  - panel de salida: Original, Máscara, Reconstruida, Incertidumbre.
+  - bloque de "Confianza y advertencias" (texto claro, no técnico).
+  - botón de descarga (PNG/JSON mock).
+- Datos mock realistas para no bloquear desarrollo por backend.
+- Diseño claro tipo herramienta científica (prioridad: legibilidad de resultados).
+
+### No incluye (por ahora)
+- Autenticación/usuarios.
+- Historial de ejecuciones.
+- Entrenamiento de modelo desde la web.
+- Detección automática real de máscara.
+- Métricas avanzadas en tiempo real (PSNR/SSIM reales) salvo mock.
+
+### Flujo MVP (usuario)
 1. Cargar imagen de microscopía.
 2. Seleccionar modalidad (AFM Height, PFM Amplitude, Topography, KPFM, HAADF-STEM).
-3. Indicar/seleccionar región faltante o tipo de máscara (o detección automática en versiones futuras).
-4. Ejecutar reconstrucción.
-5. Mostrar: imagen original, máscara, reconstrucción (media), mapa de incertidumbre.
-6. Permitir descarga de resultados y advertencias sobre zonas de baja confianza.
+3. Seleccionar tipo de dato faltante (6 tipos del desafío).
+4. Presionar "Reconstruir".
+5. Ver original/máscara/reconstrucción/incertidumbre.
+6. Leer advertencias de confianza.
+7. Descargar resultado.
 
 ## Contrato API (borrador, a confirmar con backend)
 

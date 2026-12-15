@@ -16,7 +16,7 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 ## Estado actual (actualizado: 2026-12-15)
 
 - [x] Carpeta base del repo creada.
-- [x] Frontend inicializado con **React + Vite** en `frontend/` (todavía es la plantilla por defecto).
+- [x] Frontend inicializado con **React 19 + Vite 8** en `frontend/`.
 - [x] Documentación base creada (`AGENTS.md`, `README.md`).
 - [x] Fases de desarrollo y MVP definidos.
 - [x] Análisis operativo del equipo revisado y documentado (con ajustes de realismo).
@@ -25,15 +25,17 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] Cliente JS + tipos TS + respuestas mock disponibles en `backend/examples/frontend/`.
 - [x] Baseline de reconstrucción con mean + std (interpolación clásica, sin red neuronal).
 - [x] Benchmark precalculado (10 muestras × 6 máscaras = 60 casos) en `backend/data-public/benchmark.json`.
-- [ ] Implementar MVP v0 del frontend contra el contrato real (usando los JSON mock mientras tanto).
-- [ ] Integrar frontend con backend en ejecución (local y Vercel).
+- [x] **MVP v0 del frontend implementado** contra la API real (sin mocks): selector de muestras, subida de imagen, controles de máscara, visor de 5 mapas, métricas, advertencias de confianza y descarga PNG/JSON.
+- [x] **Dashboard de benchmark** (pestaña): resumen global, tabla modalidad × máscara con selector de métrica y curva de calibración.
+- [x] Frontend verificado contra el backend local (cliente real, las 6 máscaras, errores y CORS). Falta probarlo contra Vercel.
+- [ ] Pasar al backend la lista `frontend/apis_faltantes.md` (datos oficiales, calibración, URL de Vercel, galería de fallos).
 - [ ] Incorporar las **122 imágenes oficiales** del desafío (hoy solo hay 10 sintéticas).
 - [ ] Usar las máscaras del protocolo oficial (las actuales son una aproximación propia).
 - [ ] Calibrar la std con datos reales (hoy la API responde `calibrated: false`).
 - [ ] (Opcional) Modelo ML (U-Net + MC Dropout / ensembles) para comparar con el baseline.
 - [ ] Actualizar `README.md` raíz con el stack y contrato reales.
 
-**En qué estamos trabajando ahora:** desarrollo del **MVP v0 del frontend** consumiendo el contrato real del backend (`samples` / `predict` / `benchmark`), con `backend/examples/frontend/respuestas/*.json` como mock.
+**En qué estamos trabajando ahora:** **Fase 1 del frontend cerrada.** Siguiente: Fase 2 del frontend (trust filter, diagnóstico error vs σ, zoom/pan sincronizado). Lo que el frontend no puede resolver solo se anota en `frontend/apis_faltantes.md` para el backend.
 
 ## Estructura del repositorio
 
@@ -42,7 +44,12 @@ microrestore/
 ├── AGENTS.md              # Contexto vivo para agentes/colaboradores (este archivo)
 ├── README.md              # Documentación general del proyecto (pendiente de actualizar)
 ├── frontend/              # App web (React 19 + Vite 8) - interfaz de usuario
+│   ├── apis_faltantes.md  # Pendientes para el backend (rutas y formato JSON)
+│   ├── .env.example       # VITE_API_URL (por defecto http://127.0.0.1:3000)
 │   ├── src/
+│   │   ├── App.jsx        # Pestañas Reconstrucción / Benchmark, flujo y estados
+│   │   ├── components/    # InputPanel, ResultGrid, MetricsPanel, TrustPanel, Benchmark, BenchmarkTable, CalibrationChart
+│   │   └── services/      # api.js, microrestore.js(+.d.ts), labels.js, warnings.js, benchmark.js
 │   ├── public/
 │   ├── package.json
 │   └── vite.config.js
@@ -66,7 +73,7 @@ microrestore/
 
 ## División de trabajo
 
-- **Frontend (Edmilzon, `frontend/`):** interfaces web, experiencia de usuario, visualización de resultados (entrada enmascarada, media, incertidumbre, error, máscara), métricas y calibración.
+- **Frontend (Edmilzon, `frontend/`):** interfaces web, experiencia de usuario, visualización de resultados (entrada enmascarada, media, incertidumbre, error, máscara), métricas y calibración. Solo modifica `frontend/`. **No usa mocks**: consume la API real. La recepción y validación de imágenes (formatos, máscaras propias) la resuelve el backend; el frontend solo las envía por API.
 - **Backend + algoritmo (Juan Diego Romero, `backend/`):** API REST, carga/validación de imágenes, generador de 6 máscaras, reconstrucción mean + std, métricas, benchmark, almacenamiento y despliegue.
 - **ML/Ciencia (a definir en equipo):** mejoras del modelo, calibración con datos reales, validación física y documentación de modos de fallo.
 
@@ -145,9 +152,9 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 ```
 
 **Integración frontend:**
-- Copiar `backend/examples/frontend/microrestore.js` y `microrestore.d.ts` a `frontend/src/services/`.
+- Ya copiados en `frontend/src/services/` (`microrestore.js` y `microrestore.d.ts`). `frontend/src/services/api.js` crea el cliente con `VITE_API_URL`.
 - `createMicroRestore(baseUrl)` expone `samples()`, `predict(input)`, `benchmark()`; `pngSrc()` agrega el prefijo `data:image/png;base64,`.
-- Mocks: `backend/examples/frontend/respuestas/{samples,predict,benchmark}.json`.
+- Sin mocks: para desarrollar hay que levantar el backend (`npm start` en `backend/`). Los JSON de `backend/examples/frontend/respuestas/` solo sirven como referencia del formato.
 - Ocultar el panel de error si `abs_error_image` no viene. Multiplicar coberturas × 100 para porcentajes. Los colores de `std_image` son relativos a cada mapa: mostrar `scales` como leyenda y no comparar colores entre mapas.
 - Errores: el cliente lanza `Error` con `message` y `status` (400, 401, 403, 404, 413, 415, 422).
 - Nunca poner `DATABASE_URL`, `API_TOKEN` ni `GEMINI_API_KEY` en el frontend (ni en variables `VITE_`).
@@ -179,22 +186,23 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 **Gate:** front y back conectados de punta a punta con mock → backend listo; falta el lado frontend.
 
 ### Fase 1 — MVP punta a punta (en curso)
-- [ ] Front: limpiar plantilla y crear layout base.
-- [ ] Front: integrar `microrestore.js` + mocks de `respuestas/`.
-- [ ] Front: flujo de entrada (muestra del catálogo o upload + modalidad + tipo de máscara + parámetros).
-- [ ] Front: paneles (entrada enmascarada, media, std, error si hay referencia, máscara).
-- [ ] Front: estados loading/success/error.
-- [ ] Front: métricas, advertencias de confianza y exportación básica.
+- [x] Front: limpiar plantilla y crear layout base.
+- [x] Front: integrar `microrestore.js` con la API real (sin mocks).
+- [x] Front: flujo de entrada (muestra del catálogo o upload + tipo de máscara + porcentaje + semilla).
+- [x] Front: paneles (entrada enmascarada, media, std con leyenda de escala, error si hay referencia, máscara).
+- [x] Front: estados loading/success/error con reintento.
+- [x] Front: métricas, advertencias de confianza y exportación básica (PNG por mapa y JSON).
 - [x] Back: baseline con mean + std y `/api/predict` real.
 - [x] Back: métricas (RMSE/SSIM/NLL/cobertura/correlación error-std).
-**Gate:** se puede elegir caso y ver reconstrucción + incertidumbre en la web.
+**Gate:** se puede elegir caso y ver reconstrucción + incertidumbre en la web. → **Cumplido** (verificado contra el backend local; la revisión visual en navegador la hace el equipo).
 
 ### Fase 2 — Núcleo científico y calibración
 - [ ] Mejorar fidelidad por modalidad (bordes, periodicidad, granos).
 - [ ] Calibrar std con datos reales (cobertura ~68 %/95 %; hoy 70 %/93 % en sintéticos).
 - [ ] Identificar fallos por modalidad × máscara.
 - [ ] Front: "Trust filter" (umbral de confianza).
-- [ ] Front: diagnóstico (curva de calibración observada vs esperada, diagonal y = x).
+- [x] Front: curva de calibración observada vs esperada (diagonal y = x) en la pestaña Benchmark.
+- [ ] Front: diagnóstico error vs σ por imagen.
 - [ ] Front: zoom/pan sincronizado (mejora).
 **Gate:** la incertidumbre sube en regiones difíciles y está calibrada cuantitativamente.
 
@@ -202,7 +210,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 - [ ] Incorporar las 122 imágenes oficiales (`npm run catalog -- data`) y regenerar benchmark.
 - [ ] Inferencia masiva 122×6 y export (mean, std, CSV/JSON) con `npm run lote`.
 - [ ] Documentar modos de fallo con ejemplos.
-- [ ] Front: vista benchmark global (modalidad × máscara) desde `/api/benchmark`.
+- [x] Front: vista benchmark global (modalidad × máscara) desde `/api/benchmark`.
 - [ ] Front: galería éxito vs fallo (resultados precalculados).
 **Gate:** benchmark completo y exportable para demo/reporte.
 
@@ -222,7 +230,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
   - métricas (con "Sin referencia" cuando sean `null`).
   - bloque de "Confianza y advertencias" (texto claro, no técnico; incluir aviso si `synthetic` o `calibrated: false`).
   - botón de descarga (PNG/JSON).
-- Mocks desde `backend/examples/frontend/respuestas/` para no depender del servidor.
+- Sin mocks: se trabaja contra el backend real.
 - Diseño claro tipo herramienta científica (prioridad: legibilidad de resultados).
 
 ### No incluye (por ahora)
@@ -267,17 +275,18 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 - No borrar trabajo ajeno sin revisar.
 - Si se cambia una decisión importante (API, estructura, flujo), actualizar este `AGENTS.md` y el `README.md`.
 - Backend: ejecutar `npm test` en `backend/` tras cada cambio (no requiere claves).
+- Frontend: sin mocks. Si falta una ruta o un dato, anotarlo en `frontend/apis_faltantes.md` (ruta + formato JSON propuesto) en vez de simularlo.
+- Frontend: `npm run lint` y `npm run build` antes de entregar cambios.
 - No subir `.env`, `node_modules/` ni `outputs/`.
 - Frontend: priorizar una UI clara para uso científico (mostrar incertidumbre y advertencias, no solo la imagen "bonita").
 
 ## Próximos pasos sugeridos
 
-1. Limpiar la plantilla de Vite y crear el layout del MVP.
-2. Copiar el cliente `microrestore.js` / `.d.ts` y conectar con los mocks.
-3. Implementar visor + métricas + advertencias.
-4. Probar contra `npm start` local y luego contra el dominio de Vercel (`ALLOWED_ORIGIN`).
-5. Agregar dashboard de benchmark y curva de calibración.
-6. Conseguir las 122 imágenes oficiales y regenerar catálogo + benchmark.
+1. Backend: atender `frontend/apis_faltantes.md` (122 imágenes oficiales, máscaras oficiales, calibración de σ, URL de Vercel y `ALLOWED_ORIGIN`).
+2. Frontend Fase 2: trust filter (umbral de confianza con el formato `matrix`), diagnóstico error vs σ y zoom/pan sincronizado.
+3. Probar frontend contra el dominio de Vercel.
+4. Frontend Fase 3: galería éxito vs fallo (necesita ruta nueva o llamadas a `/api/predict` por caso).
+5. Regenerar catálogo y benchmark con las imágenes oficiales.
 
 ## Referencias
 

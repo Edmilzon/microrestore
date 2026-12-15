@@ -13,43 +13,144 @@
 
 No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probabilísticamente plausible** que indique **dónde se puede confiar** y dónde la predicción es riesgosa para conclusiones científicas.
 
-## Estado actual (actualizado: 2026-04-15)
+## Estado actual (actualizado: 2026-12-15)
 
 - [x] Carpeta base del repo creada.
-- [x] Frontend inicializado con **React + Vite** en `frontend/`.
+- [x] Frontend inicializado con **React + Vite** en `frontend/` (todavía es la plantilla por defecto).
 - [x] Documentación base creada (`AGENTS.md`, `README.md`).
 - [x] Fases de desarrollo y MVP definidos.
 - [x] Análisis operativo del equipo revisado y documentado (con ajustes de realismo).
-- [ ] Congelar contrato API (mock) para arrancar front/back en paralelo.
-- [ ] Implementar MVP v0 del frontend (UI + mock).
-- [ ] Acordar contrato API final con backend.
-- [ ] Integrar frontend con backend real.
-- [ ] Backend (servicios) pendiente (lo trabajará el compañero).
-- [ ] Pipeline de ML (baseline, modelo, incertidumbre) pendiente.
-- [ ] Datos del desafío no incorporados aún al repo.
+- [x] **Backend v1.1.0 entregado** en `backend/` (Juan Diego Romero): Node.js, 53 tests pasando.
+- [x] **Contrato API congelado** para el frontend: `GET /api/samples`, `POST /api/predict`, `GET /api/benchmark` (ver sección "Contrato API").
+- [x] Cliente JS + tipos TS + respuestas mock disponibles en `backend/examples/frontend/`.
+- [x] Baseline de reconstrucción con mean + std (interpolación clásica, sin red neuronal).
+- [x] Benchmark precalculado (10 muestras × 6 máscaras = 60 casos) en `backend/data-public/benchmark.json`.
+- [ ] Implementar MVP v0 del frontend contra el contrato real (usando los JSON mock mientras tanto).
+- [ ] Integrar frontend con backend en ejecución (local y Vercel).
+- [ ] Incorporar las **122 imágenes oficiales** del desafío (hoy solo hay 10 sintéticas).
+- [ ] Usar las máscaras del protocolo oficial (las actuales son una aproximación propia).
+- [ ] Calibrar la std con datos reales (hoy la API responde `calibrated: false`).
+- [ ] (Opcional) Modelo ML (U-Net + MC Dropout / ensembles) para comparar con el baseline.
+- [ ] Actualizar `README.md` raíz con el stack y contrato reales.
 
-**En qué estamos trabajando ahora:** listo para empezar desarrollo del **MVP v0 frontend** (interfaz con datos mock), usando contrato API congelado/mock.
+**En qué estamos trabajando ahora:** desarrollo del **MVP v0 del frontend** consumiendo el contrato real del backend (`samples` / `predict` / `benchmark`), con `backend/examples/frontend/respuestas/*.json` como mock.
 
 ## Estructura del repositorio
 
 ```text
 microrestore/
-├── AGENTS.md          # Contexto vivo para agentes/colaboradores (este archivo)
-├── README.md          # Documentación general del proyecto
-├── frontend/          # App web (React + Vite) - interfaz de usuario
+├── AGENTS.md              # Contexto vivo para agentes/colaboradores (este archivo)
+├── README.md              # Documentación general del proyecto (pendiente de actualizar)
+├── frontend/              # App web (React 19 + Vite 8) - interfaz de usuario
 │   ├── src/
 │   ├── public/
 │   ├── package.json
 │   └── vite.config.js
-└── (futuro) backend/  # API/servicios de inferencia (responsable: compañero backend)
-└── (futuro) ml/       # Experimentos, entrenamiento, evaluación (si se separa)
+└── backend/               # API REST en Node.js (desplegable en Vercel)
+    ├── api/               # 11 funciones REST (una por ruta) que ejecuta Vercel
+    ├── algorithms/        # Máscaras, interpolación, inpainting, incertidumbre, métricas, diagnósticos
+    ├── services/          # predict, catálogo, benchmark, reconstrucción, Gemini, exportación ZIP
+    ├── controllers/       # Manejo HTTP de rutas privadas
+    ├── models/ config/    # Neon PostgreSQL o almacenamiento en memoria
+    ├── utils/             # Validación, conversión de formatos (PNG/TIFF/NPY), respuestas
+    ├── data-public/       # Catálogo (index.json), 10 muestras .npy y benchmark.json
+    ├── database/          # schema.sql (4 tablas) y seed.sql
+    ├── scripts/           # demo, demo:front, lote, catalog, benchmark, init-db, token
+    ├── tests/             # node:test (53 tests)
+    ├── examples/          # Ejemplos de salida, Postman y kit del frontend (examples/frontend/)
+    ├── server.js          # Servidor local (solo 127.0.0.1 / localhost)
+    ├── README.md          # Guía del backend
+    ├── API.md             # Todas las rutas y campos
+    └── DEPLOY.md          # Neon + Gemini + Vercel
 ```
 
-## División de trabajo (acordada por ahora)
+## División de trabajo
 
-- **Frontend (este repo / `frontend`):** interfaces web, experiencia de usuario, visualización de resultados (imagen original, reconstruida, máscara, incertidumbre).
-- **Backend (compañero):** servicios/API para carga de imágenes, ejecución de inferencia, entrega de resultados y metadatos.
-- **ML/Ciencia (a definir en equipo):** modelo de inpainting, incertidumbre, métricas y validación física.
+- **Frontend (Edmilzon, `frontend/`):** interfaces web, experiencia de usuario, visualización de resultados (entrada enmascarada, media, incertidumbre, error, máscara), métricas y calibración.
+- **Backend + algoritmo (Juan Diego Romero, `backend/`):** API REST, carga/validación de imágenes, generador de 6 máscaras, reconstrucción mean + std, métricas, benchmark, almacenamiento y despliegue.
+- **ML/Ciencia (a definir en equipo):** mejoras del modelo, calibración con datos reales, validación física y documentación de modos de fallo.
+
+## Backend actual (v1.1.0)
+
+### Stack
+- **Node.js 24/26** (ES modules), sin framework HTTP. Dependencias: `sharp` (imágenes), `fflate` (ZIP), `@neondatabase/serverless`.
+- **Despliegue:** Vercel (funciones en `api/`). `server.js` es solo para uso local.
+- **Almacenamiento:** Neon PostgreSQL si hay `DATABASE_URL`; si no, memoria temporal (máx. 30 imágenes).
+- **Gemini (opcional, con costo):** generación de muestras sintéticas y modo `hybrid` (10 % de peso en los huecos). Requiere `GEMINI_API_KEY`, token de servidor y consentimiento. **El frontend no debe usarlo.**
+- **No se usó FastAPI ni PyTorch** (cambio respecto al plan inicial).
+
+### Método de reconstrucción (`algorithms/inpainting.js`, `uncertainty.js`)
+- **Media:** combinación de cuatro estimadores clásicos: 55 % interpolación direccional (menor contraste / bordes), 25 % lineal en 4 ejes, 15 % promedio local cercano, 5 % promedio local amplio. Los píxeles observados conservan su valor exacto.
+- **Desviación (std):** dispersión entre los cuatro estimadores + penalización heurística por distancia al dato visible (escala 16 px, sin calibrar) + un mínimo por grupo obtenido ocultando ~10 % de los datos visibles (validación interna). En píxeles observados std = 0.
+- **Métricas** (solo en píxeles ocultos y cuando hay referencia): RMSE, SSIM (gaussiana 11×11, σ=1.5), NLL gaussiana, cobertura 1σ y 2σ, correlación de Pearson error-std. Sin referencia son `null` (no convertir a 0).
+- **Benchmark global actual (sintético, fracción 0.20, semilla 42):** RMSE 0.087, SSIM 0.73, NLL −1.51, cobertura 1σ 0.70, cobertura 2σ 0.93, corr. error-std 0.34.
+
+### Comandos útiles (desde `backend/`)
+```powershell
+npm ci
+npm test
+npm start            # http://127.0.0.1:3000/api/health
+npm run demo:front   # prueba las 3 rutas del frontend y guarda salidas en outputs/frontend/
+```
+
+## Contrato API (congelado v1.1 — fuente de verdad: `backend/examples/frontend/README.md`)
+
+Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas por defecto (`FRONT_PUBLIC=true`). En producción configurar `ALLOWED_ORIGIN` con la URL del frontend.
+
+| Método | Ruta | Uso en el frontend |
+|---|---|---|
+| GET | `/api/samples` | Selector de imágenes: muestras agrupadas por modalidad, con miniatura PNG 72×72 (data URL) |
+| POST | `/api/predict` | Visor: reconstrucción + incertidumbre + métricas + curva de calibración. No guarda historial |
+| GET | `/api/benchmark` | Dashboard: 30 grupos (modalidad × máscara), métricas agregadas y curva global de 13 puntos |
+| GET | `/api/health` | Estado del servicio (comprueba Neon; puede avisar aunque las 3 rutas funcionen) |
+
+**Identificadores:**
+- Modalidades: `afm_height`, `pfm_amplitude`, `topography`, `kpfm`, `haadf_stem`.
+- Máscaras: `scan_lines`, `random_lines`, `large_region`, `small_holes`, `dropped_pixels`, `early_stop`, `custom`.
+
+**Request `POST /api/predict`** (JSON o multipart; exactamente una fuente):
+```json
+{
+  "sample_id": "afm-height-01",
+  "mask_type": "random_lines",
+  "mask_params": { "percentage": 20, "seed": 42 }
+}
+```
+- Alternativa: `image` (PNG/TIFF/NPY 256×256 monocanal, máx. 3 MiB) en vez de `sample_id`.
+- `mask_type: "custom"` + archivo `mask` (0 = observado, 1/blanco = faltante). Con imagen propia y máscara propia no hay referencia → métricas `null`, salvo `has_ground_truth: true` o `ground_truth`.
+- `format: "matrix"` devuelve matrices 256×256 normalizadas a [0,1] en vez de PNG base64.
+
+**Response (resumen):**
+```json
+{
+  "sample_id": "afm-height-01",
+  "modality": "afm_height",
+  "synthetic": true,
+  "method": "local",
+  "mask_type": "random_lines",
+  "missing_fraction": 0.199,
+  "has_ground_truth": true,
+  "calibrated": false,
+  "format": "base64",
+  "masked_image": "<png base64>",
+  "mean_image": "<png base64>",
+  "std_image": "<png base64>",
+  "mask_image": "<png base64>",
+  "abs_error_image": "<png base64, solo con referencia>",
+  "scales": { "std_image": { "min": 0, "max": 0.045 } },
+  "metrics": { "rmse": 0.017, "ssim": 0.94, "nll": -2.63, "coverage_1sigma": 0.68, "coverage_2sigma": 0.96, "error_std_corr": 0.06 },
+  "calibration_curve": [{ "sigma": 0.25, "expected": 0.197, "observed": 0.189 }],
+  "sigma_floor": 0.000001
+}
+```
+
+**Integración frontend:**
+- Copiar `backend/examples/frontend/microrestore.js` y `microrestore.d.ts` a `frontend/src/services/`.
+- `createMicroRestore(baseUrl)` expone `samples()`, `predict(input)`, `benchmark()`; `pngSrc()` agrega el prefijo `data:image/png;base64,`.
+- Mocks: `backend/examples/frontend/respuestas/{samples,predict,benchmark}.json`.
+- Ocultar el panel de error si `abs_error_image` no viene. Multiplicar coberturas × 100 para porcentajes. Los colores de `std_image` son relativos a cada mapa: mostrar `scales` como leyenda y no comparar colores entre mapas.
+- Errores: el cliente lanza `Error` con `message` y `status` (400, 401, 403, 404, 413, 415, 422).
+- Nunca poner `DATABASE_URL`, `API_TOKEN` ni `GEMINI_API_KEY` en el frontend (ni en variables `VITE_`).
 
 ## Análisis operativo (validado)
 
@@ -59,123 +160,92 @@ microrestore/
 - **División Front/Back correcta:** permite avanzar en paralelo.
 
 ### Ajustes recomendados (realismo hackathon)
-- **Congelar contrato API en la primera hora** y usar mocks en frontend mientras el modelo evoluciona.
+- ~~Congelar contrato API en la primera hora~~ → **hecho** (v1.1).
 - **MVP primero, complejo después:** editor interactivo de máscaras, zoom/pan sincronizado y curvas de calibración en vivo quedan para después del flujo base.
-- **Métricas reales solo con ground truth/pipeline definido:** en MVP se pueden mostrar placeholders etiquetados como "mock".
-- **Batch 122x6 puede ser pesado:** preferir inferencia offline + resultados cacheados para demo.
-- **"Físicamente plausible" debe demostrarse con evidencia visual y fallos documentados**, no solo declararse.
-
-## División de responsabilidades (operativa)
-
-| Área | Responsabilidades | Entregable clave |
-|---|---|---|
-| Backend + ML | Carga/normalización de imágenes, generador de 6 máscaras, pipeline probabilístico (mean + std), calibración/evaluación, API REST (FastAPI), inferencia batch | Endpoints (`/health`, `/samples`, `/predict`, `/metrics`) + export mean/std |
-| Frontend | Selector de modalidad/imagen, selector de máscara, visor (original/enmascarada, mean, std, error si hay GT), control de umbral de confianza, métricas/calibración | Demo web interactiva que muestre reconstrucción e incertidumbre |
+- **Métricas reales solo con ground truth:** el backend ya devuelve `null` cuando no hay referencia; el frontend debe mostrarlo como "Sin referencia".
+- **Batch 122x6 puede ser pesado:** preferir inferencia offline + resultados cacheados (`npm run benchmark`, `npm run lote`).
+- **"Físicamente plausible" debe demostrarse con evidencia visual y fallos documentados**, no solo declararse. El backend ya reconoce límites: en huecos grandes puede perderse la forma de granos o el período de redes.
+- **Declarar en la demo qué datos son sintéticos** (campo `synthetic` en las respuestas).
 
 ## Fases de desarrollo (con gates)
 
-### Fase 0 — Setup y contrato (completada / en curso)
-**Objetivo:** alinear datos, arquitectura y API sin bloqueos.
+### Fase 0 — Setup y contrato (completada)
 - [x] Repo y frontend base (React + Vite).
 - [x] Documentación base (`README.md`, `AGENTS.md`).
 - [x] Definición de fases y MVP.
-- [ ] Congelar contrato API (request/response) y mock.
-- [ ] Validar formato del dataset (cuando se incorpore).
-- [ ] Definir generador reproducible de 6 máscaras (backend).
-**Gate:** front y back conectados de punta a punta con mock (misma estructura que la versión final).
+- [x] Congelar contrato API (request/response) y mock.
+- [x] Generador reproducible de 6 máscaras (backend, con semilla).
+- [ ] Validar formato del dataset oficial (cuando se incorpore).
+**Gate:** front y back conectados de punta a punta con mock → backend listo; falta el lado frontend.
 
-### Fase 1 — MVP punta a punta (siguiente)
-**Objetivo:** solución usable y evaluable rápido.
+### Fase 1 — MVP punta a punta (en curso)
 - [ ] Front: limpiar plantilla y crear layout base.
-- [ ] Front: flujo de entrada (imagen + modalidad + tipo de daño).
-- [ ] Front: 4 paneles (original/enmascarada, reconstrucción mean, incertidumbre std, error/placeholder).
-- [ ] Front: estados loading/success/error + mock API.
-- [ ] Front: advertencias de confianza y exportación básica.
-- [ ] Back/ML: baseline con mean+std (ej. U-Net + MC Dropout) y `/predict` real.
-- [ ] Back/ML: métricas iniciales (PSNR/SSIM/NLL/correlación error-std) cuando aplique.
+- [ ] Front: integrar `microrestore.js` + mocks de `respuestas/`.
+- [ ] Front: flujo de entrada (muestra del catálogo o upload + modalidad + tipo de máscara + parámetros).
+- [ ] Front: paneles (entrada enmascarada, media, std, error si hay referencia, máscara).
+- [ ] Front: estados loading/success/error.
+- [ ] Front: métricas, advertencias de confianza y exportación básica.
+- [x] Back: baseline con mean + std y `/api/predict` real.
+- [x] Back: métricas (RMSE/SSIM/NLL/cobertura/correlación error-std).
 **Gate:** se puede elegir caso y ver reconstrucción + incertidumbre en la web.
 
 ### Fase 2 — Núcleo científico y calibración
-**Objetivo:** incertidumbre confiable y plausibilidad física.
 - [ ] Mejorar fidelidad por modalidad (bordes, periodicidad, granos).
-- [ ] Calibrar std (cobertura ~68%/95%, curva de calibración).
-- [ ] Identificar fallos por modalidad x máscara.
+- [ ] Calibrar std con datos reales (cobertura ~68 %/95 %; hoy 70 %/93 % en sintéticos).
+- [ ] Identificar fallos por modalidad × máscara.
 - [ ] Front: "Trust filter" (umbral de confianza).
-- [ ] Front: diagnóstico (error vs incertidumbre / calibración).
+- [ ] Front: diagnóstico (curva de calibración observada vs esperada, diagonal y = x).
 - [ ] Front: zoom/pan sincronizado (mejora).
 **Gate:** la incertidumbre sube en regiones difíciles y está calibrada cuantitativamente.
 
 ### Fase 3 — Evaluación batch y casos de fallo
-**Objetivo:** cumplir entregables del jurado.
-- [ ] Inferencia masiva 122x6 y export de resultados (mean, std, CSV/JSON).
+- [ ] Incorporar las 122 imágenes oficiales (`npm run catalog -- data`) y regenerar benchmark.
+- [ ] Inferencia masiva 122×6 y export (mean, std, CSV/JSON) con `npm run lote`.
 - [ ] Documentar modos de fallo con ejemplos.
-- [ ] Front: vista benchmark global (modalidad x máscara).
+- [ ] Front: vista benchmark global (modalidad × máscara) desde `/api/benchmark`.
 - [ ] Front: galería éxito vs fallo (resultados precalculados).
 **Gate:** benchmark completo y exportable para demo/reporte.
 
 ### Fase 4 — Reporte, pulido y demo
-**Objetivo:** cierre de entrega.
 - [ ] Write-up corto: arquitectura, calibración de std, métricas, fallos.
 - [ ] Demo ensayada (3 min), narrativa visual clara.
 - [ ] Reproducibilidad (README/scripts) y video de respaldo.
 **Gate:** demo estable + reporte entregado.
 
-## MVP v0 (alcance concreto para empezar)
+## MVP v0 frontend (alcance concreto)
 
 ### Incluye (ahora)
-- Pantalla única (o flujo simple) con:
-  - panel de entrada: upload de imagen, selector de modalidad, selector de tipo de daño, botón "Reconstruir".
+- Pantalla única con:
+  - panel de entrada: selector de muestra del catálogo (miniaturas por modalidad) **o** upload de imagen, selector de tipo de máscara y porcentaje/semilla, botón "Reconstruir".
   - panel de estado: idle / cargando / error / listo.
-  - panel de salida: Original, Máscara, Reconstruida, Incertidumbre.
-  - bloque de "Confianza y advertencias" (texto claro, no técnico).
-  - botón de descarga (PNG/JSON mock).
-- Datos mock realistas para no bloquear desarrollo por backend.
+  - panel de salida: Entrada enmascarada, Máscara, Reconstrucción (mean), Incertidumbre (std con leyenda de escala), Error (solo si hay referencia).
+  - métricas (con "Sin referencia" cuando sean `null`).
+  - bloque de "Confianza y advertencias" (texto claro, no técnico; incluir aviso si `synthetic` o `calibrated: false`).
+  - botón de descarga (PNG/JSON).
+- Mocks desde `backend/examples/frontend/respuestas/` para no depender del servidor.
 - Diseño claro tipo herramienta científica (prioridad: legibilidad de resultados).
 
 ### No incluye (por ahora)
 - Autenticación/usuarios.
-- Historial de ejecuciones.
+- Historial de ejecuciones (existe en rutas privadas del backend, pero requiere token).
+- Modo `hybrid` / Gemini.
 - Entrenamiento de modelo desde la web.
-- Detección automática real de máscara.
-- Métricas avanzadas en tiempo real (PSNR/SSIM reales) salvo mock.
+- Editor interactivo de máscaras.
 
 ### Flujo MVP (usuario)
-1. Cargar imagen de microscopía.
-2. Seleccionar modalidad (AFM Height, PFM Amplitude, Topography, KPFM, HAADF-STEM).
-3. Seleccionar tipo de dato faltante (6 tipos del desafío).
-4. Presionar "Reconstruir".
-5. Ver original/máscara/reconstrucción/incertidumbre.
-6. Leer advertencias de confianza.
-7. Descargar resultado.
-
-## Contrato API (borrador, a confirmar con backend)
-
-> Borrador inicial para alinear frontend/backend. Ajustar cuando el backend lo defina.
-
-- `POST /api/reconstruct`
-  - Input: imagen + modalidad + máscara/tipo de daño (formato a definir).
-  - Output: imagen reconstruida + mapa de incertidumbre (std) + metadatos (modelo, confianza global, warnings).
-- `GET /api/health`
-  - Estado del servicio.
-
-Formato de respuesta sugerido (ejemplo):
-
-```json
-{
-  "modality": "AFM",
-  "reconstructed_image": "<url|base64>",
-  "uncertainty_map": "<url|base64>",
-  "uncertainty_stats": { "mean": 0.0, "max": 0.0 },
-  "warnings": ["High uncertainty in large masked region"],
-  "model_info": { "name": "baseline-unet", "version": "0.1" }
-}
-```
+1. Elegir una muestra del catálogo o cargar una imagen de microscopía.
+2. Seleccionar tipo de dato faltante (6 tipos) y su porcentaje.
+3. Presionar "Reconstruir".
+4. Ver entrada / máscara / reconstrucción / incertidumbre / error.
+5. Leer métricas y advertencias de confianza.
+6. Descargar resultado.
 
 ## Datos del desafío (referencia)
 
-- 122 imágenes monocromáticas **256x256**.
+- 122 imágenes monocromáticas **256x256** (aún no incorporadas al repo).
 - Modalidades: AFM Height (21), PFM Amplitude (21), Topography (51), KPFM (10), HAADF-STEM (19).
 - 6 tipos de datos faltantes: scan lines, random lines, large regions, small holes, dropped pixels, early stopped scans.
+- **Catálogo actual del backend:** 10 imágenes sintéticas (2 por modalidad) en `backend/data-public/pixels/*.npy`.
 
 ## Entregables esperados por el desafío
 
@@ -184,36 +254,35 @@ Formato de respuesta sugerido (ejemplo):
 - Reconstrucciones físicamente plausibles (paredes de dominios, granos, estructuras periódicas).
 - Documento breve con método y limitaciones.
 
-## Enfoque técnico propuesto (no obligatorio)
+## Enfoque técnico
 
-- Baseline primero (comparación clara antes de modelos complejos).
-- Arquitectura inicial sugerida: U-Net.
-- Incertidumbre: ensembles o Monte Carlo Dropout.
+- **Implementado:** baseline de interpolación clásica con std heurística + mínimo validado internamente (Node.js).
+- **Posible siguiente paso (opcional):** U-Net con MC Dropout o ensembles para comparar contra el baseline con las mismas máscaras y semilla.
 - Validación: error de reconstrucción + calibración de incertidumbre + revisión de plausibilidad física.
-- Stack tentativo: Python, PyTorch, NumPy/OpenCV, scikit-image, Matplotlib; demo web con React (frontend) + API backend.
+- Demo web: React (frontend) + API Node.js (backend).
 
 ## Convenciones de trabajo
 
 - Mantener cambios pequeños y trazables.
 - No borrar trabajo ajeno sin revisar.
 - Si se cambia una decisión importante (API, estructura, flujo), actualizar este `AGENTS.md` y el `README.md`.
+- Backend: ejecutar `npm test` en `backend/` tras cada cambio (no requiere claves).
+- No subir `.env`, `node_modules/` ni `outputs/`.
 - Frontend: priorizar una UI clara para uso científico (mostrar incertidumbre y advertencias, no solo la imagen "bonita").
 
 ## Próximos pasos sugeridos
 
-1. Definir MVP de UI (pantallas/componentes y estados: carga, procesando, resultado, error).
-2. Acordar contrato API con backend.
-3. Implementar maqueta funcional en frontend con datos mock.
-4. Integrar endpoint real cuando backend esté listo.
-5. Incorporar visualización de incertidumbre (mapa + leyenda + umbrales).
-6. Agregar sección de limitaciones/advertencias científicas en la UI.
+1. Limpiar la plantilla de Vite y crear el layout del MVP.
+2. Copiar el cliente `microrestore.js` / `.d.ts` y conectar con los mocks.
+3. Implementar visor + métricas + advertencias.
+4. Probar contra `npm start` local y luego contra el dominio de Vercel (`ALLOWED_ORIGIN`).
+5. Agregar dashboard de benchmark y curva de calibración.
+6. Conseguir las 122 imágenes oficiales y regenerar catálogo + benchmark.
 
 ## Referencias
 
 - Repo del desafío: https://github.com/KalininGroup/Mic-hackathon-2025/tree/main/Projects/1.27-trust-the-fill
 - Organización: https://github.com/KalininGroup/Mic-hackathon-2025
 - Contacto desafío: Aditya Raghavan (araghav@vols.utk.edu)
-- PyTorch: https://pytorch.org/docs/stable/index.html
+- Docs internas: `backend/README.md`, `backend/API.md`, `backend/DEPLOY.md`, `backend/examples/frontend/README.md`
 - U-Net paper: https://arxiv.org/abs/1505.04597
-- MONAI: https://monai.io/
-- OpenCV: https://docs.opencv.org/

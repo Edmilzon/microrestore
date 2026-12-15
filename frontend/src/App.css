@@ -292,3 +292,113 @@ a.link {
     max-height: none;
   }
 }
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+.tab {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+[hidden] {
+  display: none !important;
+}
+
+.bench-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 1rem;
+  align-items: start;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.bench-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.bench-table caption {
+  text-align: left;
+  padding-bottom: 0.5rem;
+}
+.bench-table th,
+.bench-table td {
+  border: 1px solid var(--border);
+  padding: 0;
+  text-align: center;
+  font-size: 0.85rem;
+}
+.bench-table thead th,
+.bench-table tbody th {
+  padding: 0.4rem 0.5rem;
+  background: #f1f4f6;
+  font-weight: 600;
+}
+.bench-table tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
+.cell {
+  width: 100%;
+  height: 100%;
+  min-height: 2.4rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+}
+.cell.selected {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  font-weight: 700;
+}
+
+.chart {
+  margin: 0;
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+  max-width: 380px;
+  display: block;
+}
+.chart text {
+  font-size: 10px;
+  fill: var(--muted);
+}
+.chart .grid {
+  stroke: #e3e8ec;
+}
+.chart .diagonal {
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+}
+.chart .curve {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.chart .dot {
+  fill: var(--accent);
+}
+.chart figcaption {
+  margin-top: 0.4rem;
+}
+
+@media (max-width: 1100px) {
+  .bench-main {
+    grid-template-columns: 1fr;
+  }
+}

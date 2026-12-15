@@ -4,6 +4,7 @@ import InputPanel from './components/InputPanel.jsx'
 import ResultGrid from './components/ResultGrid.jsx'
 import MetricsPanel from './components/MetricsPanel.jsx'
 import TrustPanel from './components/TrustPanel.jsx'
+import Benchmark from './components/Benchmark.jsx'
 import './App.css'
 
 function downloadJson(result) {
@@ -30,6 +31,7 @@ export default function App() {
   const [status, setStatus] = useState('idle') // idle | loading | success | error
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [view, setView] = useState('viewer') // viewer | benchmark
   const controller = useRef(null)
 
   const fetchCatalog = useCallback(() => {
@@ -87,7 +89,28 @@ export default function App() {
         <span className="badge">API: {API_URL}</span>
       </header>
 
-      <main className="layout">
+      <nav className="tabs" aria-label="Vistas">
+        {[
+          ['viewer', 'Reconstrucción'],
+          ['benchmark', 'Benchmark'],
+        ].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={`tab${view === id ? ' active' : ''}`}
+            aria-current={view === id ? 'page' : undefined}
+            onClick={() => setView(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div hidden={view !== 'benchmark'}>
+        <Benchmark />
+      </div>
+
+      <main className="layout" hidden={view !== 'viewer'}>
         <InputPanel
           catalog={catalog}
           catalogState={catalogState}

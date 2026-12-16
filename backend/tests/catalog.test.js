@@ -1,79 +1,58 @@
+import { createHash } from 'node:crypto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { fileURLToPath } from 'node:url'
+import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { catalog, loadSample, MODALITIES } from '../services/catalog.js'
-import { buildCatalog } from '../scripts/catalog.js'
-import { decodeImage, toNpy } from '../utils/imageConverter.js'
+import { buildOfficial } from '../scripts/catalog-official.js'
 
-test('El índice público y sus miniaturas corresponden a matrices completas de 256 × 256', async () => {
+test('El único catálogo contiene las 122 mediciones y miniaturas del reto', async () => {
   const data = catalog()
+  assert.equal(data.collection, 'official')
+  assert.equal(data.synthetic, false)
   assert.deepEqual(Object.keys(data.samples), MODALITIES)
   const all = Object.values(data.samples).flat()
-  assert.equal(new Set(all.map(row => row.id)).size, data.total)
-  assert.ok(data.total > 0 && data.total <= 180)
+  assert.equal(new Set(all.map(row => row.id)).size, 122)
+  assert.equal(data.total, 122)
   assert.ok(Buffer.byteLength(JSON.stringify(data)) < 4_500_000)
   for (const info of all) {
-    assert.match(info.id, /^[a-z0-9-]+$/)
-    assert.equal(info.synthetic, data.synthetic)
+    assert.match(info.id, /^[a-z_]+_[0-9]{4}$/)
+    assert.equal(info.synthetic, false)
     assert.match(info.thumbnail, /^data:image\/png;base64,/)
     const thumb = await sharp(Buffer.from(info.thumbnail.split(',')[1], 'base64')).metadata()
-    assert.deepEqual([thumb.width, thumb.height, thumb.channels], [72, 72, 1])
+    assert.deepEqual([thumb.width, thumb.height], [96, 96])
     const item = await loadSample(info.id)
     assert.deepEqual(item.info, info)
-    assert.ok(item.pixels instanceof Float64Array)
-    assert.equal(item.pixels.length, 256 * 256)
-    assert.ok(item.pixels.every(Number.isFinite))
+    assert.equal(item.pixels.length, 65536)
+    assert.ok(item.missing > 0 && item.missing < 65536)
   }
 })
 
-test('Un identificador ausente o con ruta no permite leer archivos', async () => {
-  for (const id of ['../index', '../../.env', 'constructor', null, 'no-existe', []]) {
+test('Los ID anteriores, desconocidos y las rutas de archivo nunca cargan una muestra', async () => {
+  for (const id of ['afm-height-01', 'kpfm-02', '../index', '../../.env', 'constructor', null, 'no-existe', []]) {
     assert.equal(await loadSample(id), null)
   }
 })
 
-test('El catálogo de demostración tiene dos texturas distintas por modalidad', async () => {
-  const { json, arrays } = await buildCatalog()
-  const data = JSON.parse(json)
-  assert.equal(data.total, 10)
-  assert.equal(data.synthetic, true)
-  for (const modality of MODALITIES) {
-    const group = data.samples[modality]
-    assert.equal(group.length, 2)
-    assert.notEqual(group[0].thumbnail, group[1].thumbnail)
-    for (const row of group) {
-      const values = await decodeImage(arrays.get(row.id))
-      assert.ok(values.every(v => v >= 0 && v <= 1))
-      assert.ok(values.includes(0) && values.includes(1))
+test('El catálogo incluido en el frontend y el del backend tienen la misma procedencia y los mismos ID', async t => {
+  const path = new URL('../../frontend/public/reto-127/', import.meta.url)
+  if (!existsSync(new URL('../../frontend/package.json', import.meta.url))) return t.skip('Repositorio independiente del backend')
+  const ui = JSON.parse(await readFile(new URL('index.json', path)))
+  const views = JSON.parse(await readFile(new URL('vistas.json', path)))
+  assert.deepEqual(ui, catalog())
+  assert.deepEqual([...new Set(Object.values(views))].sort(), Object.values(ui.samples).flat().map(s => s.id).sort())
+  assert.ok(Object.keys(views).every(k => /^[a-f0-9]{64}$/.test(k)))
+  const panels = new URL('../../output/imagenes_oficiales/', import.meta.url)
+  if (existsSync(panels)) {
+    for (const s of Object.values(ui.samples).flat()) {
+      const png = await readFile(new URL(`${s.dataset}/${s.id}/masked.png`, panels))
+      assert.equal(views[createHash('sha256').update(png).digest('hex')], s.id)
     }
   }
 })
 
-test('Las referencias importadas conservan unidades y excluyen valores ausentes', async () => {
-  const dir = await mkdtemp(fileURLToPath(new URL('./.tmp-catalog-', import.meta.url)))
-  try {
-    const folder = join(dir, 'kpfm')
-    await mkdir(folder)
-    const reference = Float64Array.from({ length: 65536 }, (_, i) => (i - 10) / 1000)
-    const file = join(folder, 'Potencial 01.npy')
-    await writeFile(file, toNpy(reference))
-    const { json, arrays } = await buildCatalog(dir)
-    const { samples, total, synthetic } = JSON.parse(json)
-    assert.equal(total, 1)
-    assert.equal(synthetic, false)
-    assert.deepEqual(samples.afm_height, [])
-    const [row] = samples.kpfm
-    assert.equal(row.name, 'Potencial 01')
-    assert.match(row.id, /^kpfm-[a-f0-9]{16}$/)
-    assert.deepEqual(await decodeImage(arrays.get(row.id)), reference)
-    assert.equal((await buildCatalog(dir)).json, json)
-    reference[234] = NaN
-    await writeFile(file, toNpy(reference))
-    await assert.rejects(buildCatalog(dir), /referencia completa/)
-  } finally {
-    await rm(dir, { recursive: true, force: true })
-  }
+test('El constructor rechaza una carpeta sin los datos oficiales', async () => {
+  await assert.rejects(buildOfficial(fileURLToPath(new URL('./', import.meta.url))), /ENOENT/)
 })

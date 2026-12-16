@@ -13,6 +13,7 @@ test('PNG y TIFF de 16 bits conservan las 65 536 intensidades', async () => {
   const tiff = await mono.clone().tiff({ compression: 'none' }).toBuffer()
   for (const file of [png, tiff]) {
     assert.deepEqual(await decodeImage(file), Float64Array.from(input))
+    assert.deepEqual(await decodeImage(file, { photo: true }), Float64Array.from(input))
   }
 })
 
@@ -21,6 +22,7 @@ test('NPY conserva intensidades, huecos y máscaras sin objetos', async () => {
   source[3] = NaN
   const npy = toNpy(source)
   assert.deepEqual(await decodeImage(npy), source)
+  assert.deepEqual(await decodeImage(npy, { photo: true }), source)
   await assert.rejects(decodeImage(npy, { mask: true }))
   await assert.rejects(decodeImage(npy.subarray(0, npy.length - 1)))
   const invalid = Buffer.from(npy)
@@ -45,7 +47,7 @@ test('NPY float32 big-endian, orden Fortran, se convierte a orden por filas', as
   assert.equal(decoded[1], -0.125)
 })
 
-test('Solo el modo generado cambia el tamaño o admite color, JPEG y WebP', async () => {
+test('La lectura científica estricta no adapta el tamaño o el color y Gemini conserva su modo', async () => {
   const color = sharp({ create: { width: 512, height: 512, channels: 3, background: '#8844ff' } })
   for (const format of ['jpeg', 'png', 'webp']) {
     const encoded = await color.clone().toFormat(format).toBuffer()
@@ -56,6 +58,37 @@ test('Solo el modo generado cambia el tamaño o admite color, JPEG y WebP', asyn
   }
   const small = await color.clone().resize(256, 256).png().toBuffer()
   await assert.rejects(decodeImage(small), /monocanal/)
+  await assert.rejects(decodeImage(small, { photo: true, mask: true }), /monocanal/)
+})
+
+test('El modo foto conserva la proporción, orienta según EXIF y compone la transparencia sobre negro', async () => {
+  const src = sharp({ create: { width: 480, height: 120, channels: 4, background: { r: 200, g: 200, b: 200, alpha: 0.5 } } })
+  const normal = await decodeImage(await src.clone().png().toBuffer(), { photo: true })
+  assert.equal(normal.length, count)
+  assert.equal(normal[95 * 256], 0)
+  assert.equal(normal[96 * 256], 100)
+  assert.equal(normal[159 * 256 + 255], 100)
+  assert.equal(normal[160 * 256 + 255], 0)
+  const jpg = await src.clone().removeAlpha().withMetadata({ orientation: 6 }).jpeg().toBuffer()
+  const rotated = await decodeImage(jpg, { photo: true })
+  assert.equal(rotated[95], 0)
+  assert.ok(rotated[96] >= 198)
+  assert.ok(rotated[255 * 256 + 159] >= 198)
+  assert.equal(rotated[255 * 256 + 160], 0)
+})
+
+test('El modo foto rechaza archivos corruptos, varias páginas, animaciones y dimensiones excesivas', async () => {
+  const raw = { width: 48, height: 64, pageHeight: 32, channels: 3 }
+  const bytes = Buffer.alloc(raw.width * raw.height * raw.channels)
+  bytes.fill(220, bytes.length / 2)
+  for (const format of ['tiff', 'webp']) {
+    const data = await sharp(bytes, { raw }).toFormat(format).toBuffer()
+    await assert.rejects(decodeImage(data, { photo: true }), /estática/)
+  }
+  const large = await sharp({ create: { width: 4097, height: 4096, channels: 3, background: '#456' } })
+    .toColourspace('b-w').png().toBuffer()
+  await assert.rejects(decodeImage(large, { photo: true }), /16 777 216/)
+  await assert.rejects(decodeImage(large.subarray(0, 8), { photo: true }), /No se pudo leer/)
 })
 
 test('Vistas PNG con escala fija, huecos negros y mapa de calor a color', async () => {

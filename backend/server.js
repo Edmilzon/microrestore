@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {MAX_BODY,MAX_MULTIPART} from './utils/validators.js';
 import { pathToFileURL } from 'node:url';
 import health from './api/health.js';
 import images from './api/images.js';
@@ -30,13 +31,15 @@ export function startServer(port=3000) {
       const options={method:req.method,headers:req.headers};
       if (req.method!=='GET' && req.method!=='HEAD') {
         // Consumir también el exceso evita cortar la conexión antes del error 413.
+        const multipart=route==='predict' && /^multipart\/form-data(?:;|$)/i.test(req.headers['content-type']||'');
+        const limit=multipart?MAX_MULTIPART:MAX_BODY;
         let size=0;
         const chunks=[];
         for await(const chunk of req) {
           size+=chunk.length;
-          if(size<=3*1024*1024) chunks.push(chunk);
+          if(size<=limit) chunks.push(chunk);
         }
-        if(size>3*1024*1024) {
+        if(size>limit) {
           res.writeHead(413,{'Content-Type':'application/json'}).end(JSON.stringify({error:'Máximo 3 MiB por solicitud.'}));
           return;
         }

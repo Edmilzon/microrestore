@@ -214,7 +214,7 @@ writeFileSync(join(OUT_DIR, 'summary.json'), JSON.stringify(summary, null, 2))
 
 // Resumen oficial para la web (/api/benchmark lo devuelve en `official`). Solo con todos los datasets puntuados.
 if (score && datasets.length === DATASETS.length) {
-  const file = 'data-public/official.json'
+  const file = 'reto-127/official.json'
   const report = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { methods: {} }
   report.source = 'Servidor de puntuación del reto 1.27 (referencia oculta)'
   report.space = SPACE

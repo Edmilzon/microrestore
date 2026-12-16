@@ -9,3 +9,4 @@ examples/
 *.bat
 *.md
 node_modules/
+data-public/

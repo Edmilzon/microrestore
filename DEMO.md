@@ -20,13 +20,12 @@
 > "Los microscopios de barrido pierden datos todo el tiempo: líneas saltadas para escanear más rápido, escaneos que se detienen, suciedad en la punta. Rellenar huecos es fácil; lo difícil es saber **cuánto confiar** en cada píxel rellenado. Ese es el reto 1.27: Trust the Fill."
 
 **0:25 – 1:15 · La herramienta en vivo (web)**
-1. Elegir una muestra (KPFM o PFM), máscara **Región grande**, y pulsar **Reconstruir**.
-2. Mostrar los 5 mapas: entrada, media, σ, error y máscara. Hacer zoom con Ctrl + rueda y señalar que el zoom va sincronizado.
-   > "La σ sube justo en el centro de los huecos y el error real (que aquí sí conocemos) aparece en los mismos lugares."
-3. Mover el **filtro de confianza**:
-   > "Si descartamos el 20 % de píxeles con más σ, el error medio de lo que queda baja. La σ sirve para decidir qué usar."
-4. Cambiar a **Barrido interrumpido** y reconstruir. Leer el aviso:
-   > "El sistema detecta que el escaneo se cortó y predice la continuación; la incertidumbre crece con la distancia a la última línea medida."
+1. Elegir la muestra KPFM `kpfm_0002` con su máscara oficial de región grande y pulsar **Reconstruir**.
+2. Mostrar la entrada, la media, σ y la máscara. Hacer zoom con Ctrl + rueda y mostrar el movimiento sincronizado.
+   > "Los huecos son los originales del reto. La referencia está reservada y por eso aquí vemos la incertidumbre estimada."
+3. Mover el **filtro de confianza** para señalar dónde el algoritmo estima mayor incertidumbre.
+4. Seleccionar `kpfm_0005`, que ya trae un barrido interrumpido. Reconstruir y leer el aviso de extrapolación.
+5. Para mostrar el error real, usar una imagen propia completa y simular una máscara.
 
 **1:15 – 2:15 · Resultados oficiales (las 122 imágenes reales)**
 1. Panel AFM (`afm_height_0004`): "Falta el 30 % de los píxeles y la reconstrucción recupera los dominios."
@@ -45,4 +44,4 @@
 
 - **¿Por qué no una U-Net?** Con 122 imágenes y sin referencias limpias para entrenar, un método que se valida contra sus propios datos es más honesto y ya está calibrado. Es el siguiente paso, no un requisito.
 - **¿La σ está calibrada de verdad?** Sí, con el servidor oficial: cobertura 90 % = 0,889 y error de calibración 0,036 (ver la tabla del WRITEUP).
-- **¿Las muestras de la web son reales?** No: son sintéticas, porque las imágenes oficiales no traen referencia completa y en la web queremos mostrar el error real. Los resultados oficiales son los paneles de `output/`.
+- **¿Las muestras de la web son reales?** Sí. El catálogo incluye las 122 mediciones oficiales con sus máscaras. Solo el evaluador del reto conoce los valores ocultos. La galería mide el error en una reserva adicional de píxeles observados.

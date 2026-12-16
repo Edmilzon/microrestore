@@ -1,16 +1,19 @@
 import {ApiError,requireValue} from './errorHandler.js';
-import {mimeType,readBytes,readJson,decode64} from './validators.js';
-import {decodeUpload} from '../services/imageService.js';
+import {mimeType,readBytes,readJson,decode64,MAX_BODY,MAX_MULTIPART} from './validators.js';
+import {decodeImage} from './imageConverter.js';
 
 export async function readPrediction(req) {
   if (mimeType(req)==='application/json') return readJson(req);
   requireValue(mimeType(req)==='multipart/form-data','Envía JSON o multipart/form-data.',415);
-  const raw=await readBytes(req);
+  const raw=await readBytes(req,MAX_MULTIPART);
   let form;
   try { form=await new Response(raw,{headers:{'content-type':req.headers.get('content-type')}}).formData(); }
   catch {throw new ApiError(400,'Formulario multipart inválido. Deja que el navegador defina Content-Type.');}
   const body=Object.create(null);
+  let fileBytes=0;
   for (const [key,value] of form) {
+    if (typeof value!=='string') fileBytes+=value.size;
+    requireValue(fileBytes<=MAX_BODY,'El máximo es 3 MiB de archivos por envío.',413);
     requireValue(!Object.hasOwn(body,key),'Hay campos duplicados en el formulario.');
     if (typeof value!=='string') body[key]=Buffer.from(await value.arrayBuffer());
     else if (['mask_params','has_ground_truth','consent'].includes(key)) {
@@ -37,7 +40,9 @@ export async function parseMatrix(value,mask=false) {
     return Float64Array.from(flat,v=>v===null?NaN:v);
   }
   const bytes=Buffer.isBuffer(value)?value:decode64(typeof value==='string'?value.replace(/^data:[^,]*;base64,/i,''):value);
-  const array=await decodeUpload(bytes,mask);
+  let array;
+  try {array=await decodeImage(bytes,{mask,photo:!mask});}
+  catch(error) {throw new ApiError(422,error.message || 'Comprueba el formato de la imagen.');}
   requireValue(mask || array.every(v=>Number.isNaN(v)||Math.abs(v)<=1e60),'Magnitudes fuera del rango admitido.',422);
   return array;
 }

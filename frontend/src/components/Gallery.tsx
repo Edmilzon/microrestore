@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { api, pngSrc } from '../services/api'
-import type { CaseItem, CasesResponse, Modality } from '../services/microrestore'
+import type { CaseItem, CasesResponse, Catalog, Modality, Sample } from '../services/microrestore'
 import { MODALITY_LABELS, MASK_LABELS, MASK_TYPES, formatMetric, type RealMaskType } from '../services/labels'
 import { btn, control, focusRing, h2, muted, panel, small } from './ui'
 
 type Order = 'worst' | 'best'
 
 interface Props {
-  onOpen: (sampleId: string, name: string, maskType: RealMaskType, percentage: number, seed: number) => void
+  catalog: Catalog | null
+  onOpen: (sample: Sample) => void
 }
 
 function Thumb({ src, label, tone }: { src: string | null; label: string; tone: 'neutral' | 'cool' | 'hot' }) {
@@ -22,9 +23,11 @@ function Thumb({ src, label, tone }: { src: string | null; label: string; tone: 
   )
 }
 
-function CaseCard({ item, order, onOpen }: { item: CaseItem; order: Order; onOpen: Props['onOpen'] }) {
-  const mask = item.mask_type as RealMaskType
-  const fraction = item.mask_params.fraction ?? (item.mask_params.percentage ?? 20) / 100
+function CaseCard({ item, order, catalog, onOpen }: Props & { item: CaseItem; order: Order }) {
+  const original = catalog && item.modality
+    ? catalog.samples[item.modality]?.find((s) => s.id === item.sample_id && s.mask_type === item.mask_type)
+    : undefined
+  const mask = item.mask_type
   const bad = order === 'worst'
   return (
     <article className={`rounded-xl border bg-ink-900/80 p-4 ${bad ? 'border-heat-600/40' : 'border-signal/40'}`}>
@@ -32,11 +35,11 @@ function CaseCard({ item, order, onOpen }: { item: CaseItem; order: Order; onOpe
         <span
           className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-medium ${bad ? 'bg-heat-600/15 text-heat-600' : 'bg-signal/15 text-signal'}`}
         >
-          {bad ? 'Fallo' : 'Acierto'} n.º {item.rank}
+          {bad ? 'Mayor error' : 'Menor error'} n.º {item.rank}
         </span>
         <h3 className="font-display text-base font-semibold text-ink-50">{MODALITY_LABELS[item.modality ?? ''] ?? item.modality}</h3>
-        <span className={`${muted} ${small}`}>
-          {MASK_LABELS[mask]} ({(fraction * 100).toFixed(0)} %) en {item.sample_id}
+        <span className={`min-w-0 wrap-anywhere ${muted} ${small}`}>
+          {MASK_LABELS[mask]} · {item.sample_id} · {item.held_pixels.toLocaleString('es')} píxeles evaluados
         </span>
       </header>
 
@@ -48,9 +51,9 @@ function CaseCard({ item, order, onOpen }: { item: CaseItem; order: Order; onOpe
       </div>
 
       <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
-        {(['rmse_normalized', 'coverage_2sigma', 'ssim'] as const).map((key) => (
+        {(['rmse_normalized', 'coverage_1sigma', 'coverage_2sigma'] as const).map((key) => (
           <div key={key} className="rounded-md border border-ink-700 bg-ink-950/60 px-2.5 py-1.5">
-            <dt className="text-xs text-ink-300">{{ rmse_normalized: 'Error', coverage_2sigma: 'Cobertura 2σ', ssim: 'SSIM' }[key]}</dt>
+            <dt className="text-xs text-ink-300">{{ rmse_normalized: 'Error norm.', coverage_1sigma: 'Cobertura 1σ', coverage_2sigma: 'Cobertura 2σ' }[key]}</dt>
             <dd className="m-0 font-mono text-ink-100 tabular-nums">{formatMetric(key, item.metrics[key])}</dd>
           </div>
         ))}
@@ -59,15 +62,16 @@ function CaseCard({ item, order, onOpen }: { item: CaseItem; order: Order; onOpe
       <button
         type="button"
         className={`${btn} mt-3 w-full`}
-        onClick={() => onOpen(item.sample_id ?? '', item.sample_id ?? '', mask, Math.round(fraction * 100), item.mask_params.seed ?? 42)}
+        disabled={!original}
+        onClick={() => { if (original) onOpen(original) }}
       >
-        Abrir en el visor
+        {original ? 'Abrir en el visor' : 'Catálogo no disponible'}
       </button>
     </article>
   )
 }
 
-export default function Gallery({ onOpen }: Props) {
+export default function Gallery({ catalog, onOpen }: Props) {
   const [order, setOrder] = useState<Order>('worst')
   const [modality, setModality] = useState<Modality | ''>('')
   const [maskType, setMaskType] = useState<RealMaskType | ''>('')
@@ -81,9 +85,17 @@ export default function Gallery({ onOpen }: Props) {
         { order, limit: 3, ...(modality ? { modality } : {}), ...(maskType ? { mask_type: maskType } : {}) },
         ctrl.signal,
       )
-      .then((data) => setLoaded({ key, data }))
+      .then((data) => {
+        if (ctrl.signal.aborted) return
+        if (data.validation !== 'observed_holdout' || !data.cases?.length ||
+            data.cases.some((item) => item.validation !== 'observed_holdout' || item.synthetic !== false ||
+              !item.abs_error_image || !Number.isFinite(item.held_pixels))) {
+          throw new Error('Actualiza el backend para consultar los casos de validación de las 122 muestras.')
+        }
+        setLoaded({ key, data })
+      })
       .catch((e: unknown) => {
-        if (e instanceof DOMException && e.name === 'AbortError') return
+        if (ctrl.signal.aborted) return
         setLoaded({ key, error: e instanceof Error ? e.message : 'No se pudo cargar la galería.' })
       })
     return () => ctrl.abort()
@@ -98,8 +110,9 @@ export default function Gallery({ onOpen }: Props) {
           Galería de aciertos y fallos
         </h2>
         <p className={`mb-4 max-w-[70ch] ${muted} ${small}`}>
-          Casos del benchmark ordenados por error normalizado (error medio dividido por el rango de la imagen), para ver dónde funciona la
-          reconstrucción y dónde se rompe. Los resultados usan imágenes sintéticas de demostración.
+          Los casos se ordenan por el error normalizado en el 10 % de las mediciones que reservamos para validación.
+          El mapa de error solo muestra esos puntos. Al abrir la muestra en el visor se recuperan todas las mediciones disponibles
+          y se reconstruyen únicamente los huecos originales. La puntuación oficial se calcula por separado.
         </p>
         <div className="flex flex-wrap items-end gap-4">
           <div role="group" aria-label="Orden" className="flex gap-1 rounded-lg border border-ink-700 bg-ink-950/60 p-1">
@@ -113,7 +126,7 @@ export default function Gallery({ onOpen }: Props) {
                   order === o ? 'bg-signal/15 text-signal ring-1 ring-signal/50 ring-inset' : 'text-ink-300 hover:text-ink-100'
                 }`}
               >
-                {o === 'worst' ? 'Mayores fallos' : 'Mejores resultados'}
+                {o === 'worst' ? 'Mayor error' : 'Mejores resultados'}
               </button>
             ))}
           </div>
@@ -155,7 +168,7 @@ export default function Gallery({ onOpen }: Props) {
           </p>
           <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {current.data.cases.map((c) => (
-              <CaseCard key={`${c.sample_id}-${c.mask_type}`} item={c} order={order} onOpen={onOpen} />
+              <CaseCard key={`${c.sample_id}-${c.mask_type}`} item={c} order={order} catalog={catalog} onOpen={onOpen} />
             ))}
           </div>
         </>

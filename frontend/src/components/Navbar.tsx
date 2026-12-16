@@ -51,7 +51,7 @@ export default function Navbar({ view, onView }: Props) {
           </div>
         </button>
 
-        <ul className="ml-auto flex gap-1 rounded-lg border border-ink-700 bg-ink-900/80 p-1">
+        <ul className="ml-auto flex max-w-full flex-wrap gap-1 rounded-lg border border-ink-700 bg-ink-900/80 p-1">
           {LINKS.map(({ id, label }) => {
             const active = view === id
             return (
@@ -60,7 +60,7 @@ export default function Navbar({ view, onView }: Props) {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onView(id)}
-                  className={`cursor-pointer rounded-md px-4 py-1.5 font-display text-sm font-semibold tracking-wide transition-colors ${focusRing} ${
+                  className={`cursor-pointer rounded-md px-2 py-1.5 font-display text-xs sm:px-4 sm:text-sm font-semibold tracking-wide transition-colors ${focusRing} ${
                     active
                       ? 'bg-signal/15 text-signal ring-1 ring-signal/50 ring-inset'
                       : 'text-ink-300 hover:text-ink-100'

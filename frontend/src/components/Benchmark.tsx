@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, API_URL } from '../services/api'
 import type { Benchmark as BenchmarkData, BenchmarkGroup, MetricKey } from '../services/microrestore'
 import type { LoadState } from '../services/types'
@@ -13,49 +13,67 @@ type Tab = 'official' | 'matrix' | 'calibration'
 export default function Benchmark() {
   const [data, setData] = useState<BenchmarkData | null>(null)
   const [state, setState] = useState<LoadState>('loading')
+  const [outdated, setOutdated] = useState(false)
   const [metric, setMetric] = useState<MetricKey>('coverage_2sigma')
   const [selected, setSelected] = useState<BenchmarkGroup | null>(null)
   const [tab, setTab] = useState<Tab>('official')
 
-  const fetchData = useCallback(() => {
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
     api
-      .benchmark()
+      .benchmark(controller.signal)
       .then((d) => {
+        if (controller.signal.aborted) return
+        if (d.validation !== 'observed_holdout' || d.synthetic !== false || d.case_count !== 122 ||
+            d.sample_count !== 122 || !Number.isFinite(d.held_pixels) || !d.groups?.length || !d.metrics || !d.calibration_curve?.length) {
+          setOutdated(true)
+          setState('error')
+          return
+        }
         setData(d)
         setState('ready')
       })
-      .catch(() => setState('error'))
-  }, [])
+      .catch(() => {
+        if (!controller.signal.aborted) setState('error')
+      })
+    return () => controller.abort()
+  }, [attempt])
 
-  const retry = useCallback(() => {
+  function retry() {
+    setOutdated(false)
     setState('loading')
-    fetchData()
-  }, [fetchData])
-
-  useEffect(() => {
-    fetchData()
-  }, [fetchData])
+    setAttempt((n) => n + 1)
+  }
 
   if (state === 'loading') return <section className={`${panel} ${muted}`}>Cargando benchmark…</section>
   if (state === 'error' || !data)
     return (
       <section className={`${panel} border-heat-600`} role="alert">
         <h2 className={`${h2} text-heat-600`}>No se pudo cargar el benchmark</h2>
-        <p className="mb-3">{import.meta.env.DEV ? `No hubo respuesta de ${API_URL}. ¿Está corriendo el backend?` : 'No hubo respuesta del servicio. Inténtalo de nuevo en unos segundos.'}</p>
+        <p className="mb-3 break-words">
+          {outdated
+            ? 'Actualiza el backend para consultar la validación local de las 122 imágenes del reto.'
+            : import.meta.env.DEV
+              ? `No hubo respuesta de ${API_URL}. ¿Está corriendo el backend?`
+              : 'No hubo respuesta del servicio. Inténtalo de nuevo en unos segundos.'}
+        </p>
         <button type="button" className={btn} onClick={retry}>
           Reintentar
         </button>
       </section>
     )
 
+  // La intensidad de las cinco modalidades puede expresarse en unidades distintas.
+  const metrics = METRIC_KEYS.filter((key) => key !== 'rmse' && data.metrics[key] != null)
   const curve = selected ? selected.calibration_curve : data.calibration_curve
   const curveTitle = selected
     ? `${MODALITY_LABELS[selected.modality] ?? selected.modality} · ${MASK_LABELS[selected.mask_type] ?? selected.mask_type}`
-    : 'Global (todas las modalidades y máscaras)'
+    : 'Todas las modalidades y máscaras originales'
 
   const tabs: Array<{ id: Tab; label: string; hint: string }> = [
     ...(data.official ? [{ id: 'official' as Tab, label: 'Resultados oficiales', hint: '122 imágenes reales del reto' }] : []),
-    { id: 'matrix', label: 'Modalidad × máscara', hint: `${data.case_count} casos de demostración` },
+    { id: 'matrix', label: 'Validación local', hint: `${data.sample_count} muestras con el 10 % de las mediciones reservado` },
     { id: 'calibration', label: 'Calibración', hint: 'Cobertura observada frente a esperada' },
   ]
   const current = tabs.some((t) => t.id === tab) ? tab : tabs[0].id
@@ -88,8 +106,13 @@ export default function Benchmark() {
 
         {current === 'matrix' && (
           <div className="flex flex-col gap-4">
-            <dl className="m-0 grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-7">
-              {METRIC_KEYS.map((key) => {
+            <p className={`${muted} ${small}`}>
+              Ocultamos el 10 % de los píxeles medidos de cada muestra y comprobamos la reconstrucción solo en esos puntos (
+              {data.held_pixels.toLocaleString('es')} píxeles, interpolación local). La puntuación oficial la calcula el servidor del reto con la referencia
+              completa.
+            </p>
+            <dl className="m-0 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+              {metrics.map((key) => {
                 const value = data.metrics[key]
                 return (
                   <div key={key} className="rounded-lg border border-white/10 bg-ink-950/50 px-3 py-2" title={METRIC_INFO[key].hint}>
@@ -103,13 +126,12 @@ export default function Benchmark() {
             </dl>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`${muted} ${small}`}>
-                {data.case_count} casos ({data.sample_count} muestras × 6 máscaras) · método <strong>{data.method}</strong> · clic en una celda para ver su curva
-                de calibración
+                Modalidad × máscara original · clic en una celda para ver su curva de calibración
               </p>
               <label className={small}>
                 Métrica{' '}
                 <select className={control} value={metric} onChange={(e) => setMetric(e.target.value as MetricKey)}>
-                  {METRIC_KEYS.map((k) => (
+                  {metrics.map((k) => (
                     <option key={k} value={k}>
                       {METRIC_INFO[k].label}
                     </option>
@@ -127,8 +149,8 @@ export default function Benchmark() {
               }}
             />
             <p className={`${muted} text-[0.72rem]`}>
-              Verde azulado = mejor, naranja = peor. En cobertura se compara con el ideal (68 % y 95 %). RMSE y NLL dependen de la escala de cada
-              modalidad, por eso se colorean dentro de cada fila.
+              Verde azulado = mejor, naranja = peor. La cobertura se compara con el 68 % y el 95 %. El error normalizado se expresa como porcentaje del
+              rango visible. La NLL se compara dentro de cada fila. SSIM requiere la referencia completa y queda fuera de esta validación.
             </p>
           </div>
         )}

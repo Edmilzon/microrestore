@@ -2,6 +2,10 @@ import test,{before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {startServer} from '../server.js';
 import {benchmark} from '../services/benchmark.js';
+import {loadOfficialSample} from '../services/official.js';
+import {reserveObserved} from '../algorithms/holdout.js';
+import {decodeImage} from '../utils/imageConverter.js';
+import sharp from 'sharp';
 
 for(const k of ['ALLOWED_ORIGIN','FRONT_PUBLIC','VERCEL','VERCEL_ENV','API_TOKEN','DATABASE_URL','GEMINI_API_KEY','NODE_ENV']) delete process.env[k];
 let server,url;
@@ -13,6 +17,8 @@ after(()=>server.close());
 test('El informe lista cada caso con rmse_normalized',()=>{
   const report=benchmark();
   assert.equal(report.cases.length,report.case_count);
+  assert.equal(new Set(report.cases.map(c=>c.sample_id)).size,122);
+  assert.equal(report.cases.reduce((n,c)=>n+c.held_pixels,0),report.held_pixels);
   for(const c of report.cases){
     assert.ok(c.sample_id&&c.modality&&c.mask_type);
     assert.ok(c.metrics.rmse_normalized>=0&&c.metrics.rmse_normalized<=1);
@@ -21,6 +27,7 @@ test('El informe lista cada caso con rmse_normalized',()=>{
 
 test('GET /api/cases ordena de peor a mejor y reproduce las cifras del benchmark',async()=>{
   const worst=await (await get('cases?order=worst&limit=3')).json();
+  assert.equal(worst.validation,'observed_holdout');
   assert.equal(worst.cases.length,3);
   assert.deepEqual(worst.cases.map(c=>c.rank),[1,2,3]);
   const errors=worst.cases.map(c=>c.metrics.rmse_normalized);
@@ -35,7 +42,7 @@ test('GET /api/cases ordena de peor a mejor y reproduce las cifras del benchmark
 test('GET /api/cases filtra por modalidad y máscara y valida los parámetros',async()=>{
   const r=await (await get('cases?modality=kpfm&mask_type=early_stop&limit=2')).json();
   assert.ok(r.cases.every(c=>c.modality==='kpfm'&&c.mask_type==='early_stop'));
-  assert.equal(r.total,2);
+  assert.equal(r.total,benchmark().cases.filter(c=>c.modality==='kpfm'&&c.mask_type==='early_stop').length);
   for(const q of ['order=x','limit=0','limit=7','limit=abc','modality=otra','mask_type=otra']){
     const res=await get('cases?'+q);assert.equal(res.status,400,q);
   }
@@ -43,12 +50,14 @@ test('GET /api/cases filtra por modalidad y máscara y valida los parámetros',a
 
 test('format=both devuelve los PNG y las matrices con las mismas escalas',async()=>{
   const sample_id=benchmark().cases[0].sample_id;
-  const base={sample_id,mask_type:'random_lines',mask_params:{percentage:20,seed:42}};
+  const base={sample_id};
   const both=await (await post({...base,format:'both'})).json();
   const matrix=await (await post({...base,format:'matrix'})).json();
   assert.equal(both.format,'both');assert.equal(both.mime_type,'image/png');
   assert.equal(typeof both.mean_image,'string');
-  for(const name of ['masked_image','mean_image','std_image','mask_image','abs_error_image']) {
+  assert.equal(both.abs_error_image,undefined);
+  assert.equal(both.matrices.abs_error_image,undefined);
+  for(const name of ['masked_image','mean_image','std_image','mask_image']) {
     assert.deepEqual(both.matrices[name],matrix[name],name);
     assert.deepEqual(both.scales[name],matrix.scales[name],name);
   }
@@ -63,8 +72,8 @@ test('Subir una imagen con modality la devuelve en la respuesta',async()=>{
 });
 
 test('La desviación está calibrada: cobertura global a 2σ cerca del 95 % y sin subestimar los huecos grandes',async()=>{
-  const {sample_id}=benchmark().cases[0];
-  const r=await (await post({sample_id,mask_type:'large_region',mask_params:{percentage:20,seed:42}})).json();
+  const {sample_id}=benchmark().cases.find(c=>c.mask_type==='large_region');
+  const r=await (await post({sample_id})).json();
   assert.equal(r.calibrated,true);
   assert.equal(r.calibration.method,'geometry-holdout');
   assert.ok(r.calibration.samples>=400&&r.calibration.factor>=0.5&&r.calibration.factor<=6);
@@ -85,4 +94,35 @@ test('GET /api/benchmark incluye los resultados oficiales de las 122 imágenes',
   // El método final debe mejorar al de partida en error y CRPS.
   assert.ok(data.official.methods.structured.overall.nrmse<data.official.methods.calibrated.overall.nrmse);
   assert.ok(data.official.methods.structured.overall.crps<data.official.methods.raw.overall.crps);
+});
+
+test('La galería solo marca el error en la reserva y seis casos caben en una respuesta',async()=>{
+  const response=await get('cases?order=best&limit=6');
+  assert.equal(response.status,200);
+  const bytes=await response.arrayBuffer();
+  assert.ok(bytes.byteLength<4_400_000);
+  const data=JSON.parse(Buffer.from(bytes).toString('utf8'));
+  assert.equal(data.cases.length,6);
+  const first=data.cases[0];
+  assert.equal(first.validation,'observed_holdout');
+  assert.equal(first.synthetic,false);
+  assert.equal(first.has_ground_truth,false);
+  assert.equal(first.metrics.ssim,null);
+  const sample=await loadOfficialSample(first.sample_id);
+  const split=reserveObserved(sample);
+  assert.equal(first.held_pixels,split.held.length);
+  assert.equal(first.missing,split.held.length+sample.missing);
+  assert.deepEqual(await decodeImage(Buffer.from(first.mask_image,'base64'),{mask:true}),split.combined);
+  const error=await sharp(Buffer.from(first.abs_error_image,'base64')).raw().toBuffer();
+  assert.equal(error.length,3*65536);
+  const held=new Set(split.held);
+  let drawn=0;
+  for(let i=0;i<65536;i++) {
+    if(error[i*3]||error[i*3+1]||error[i*3+2]) {
+      assert.ok(held.has(i));
+      assert.equal(sample.mask[i],0);
+      drawn++;
+    }
+  }
+  assert.ok(drawn>0);
 });

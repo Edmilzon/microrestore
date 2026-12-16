@@ -6,7 +6,7 @@ const clamp = (x: number) => Math.max(0, Math.min(1, x))
 export const IDEAL: Partial<Record<MetricKey, number>> = { coverage_1sigma: 0.6827, coverage_2sigma: 0.9545 }
 
 // Cuánto se aleja un valor de lo deseable, entre 0 y 1.
-// `row` son los valores de la misma modalidad: RMSE y NLL dependen de la escala de cada una.
+// `row` son los valores de la misma modalidad para comparar sus grupos de máscaras.
 export function badness(key: MetricKey, value: number | null | undefined, row: Array<number | null | undefined> = []): number | null {
   if (value == null) return null
   const ideal = IDEAL[key]

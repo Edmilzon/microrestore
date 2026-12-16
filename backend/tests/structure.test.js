@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SIDE, SIZE } from '../algorithms/masks.js';
 import { detectCutoff, reconstructStructured } from '../algorithms/structure.js';
 import { reconstructCalibrated } from '../algorithms/inpainting.js';
+import { loadOfficialSample } from '../services/official.js';
 import { startServer } from '../server.js';
 
 for (const k of ['ALLOWED_ORIGIN', 'FRONT_PUBLIC', 'VERCEL', 'VERCEL_ENV', 'API_TOKEN', 'DATABASE_URL', 'GEMINI_API_KEY', 'NODE_ENV']) delete process.env[k];
@@ -69,17 +70,37 @@ after(() => server.close());
 test('POST /api/predict acepta method=structured y devuelve la estrategia', async () => {
   const res = await fetch(url + '/api/predict', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sample_id: 'afm-height-01', mask_type: 'small_holes', mask_params: { percentage: 10, seed: 3 }, method: 'structured', format: 'matrix' })
+    body: JSON.stringify({ sample_id: 'afm_height_0000', method: 'structured', format: 'both' })
   });
   assert.equal(res.status, 200);
   const r = await res.json();
   assert.equal(r.method, 'structured');
   assert.ok(['local', 'fourier', 'blend'].includes(r.strategy.kind));
   assert.equal(typeof r.calibrated, 'boolean');
-  assert.ok(r.metrics.rmse_normalized >= 0);
+  assert.equal(r.sample_id, 'afm_height_0000');
+  assert.equal(r.mask_kind, 'scan_lines');
+  assert.equal(r.synthetic, false);
+  assert.equal(r.has_ground_truth, false);
+  assert.ok(Object.values(r.metrics).every(v => v === null));
+  assert.ok(r.mean_image.length > 0);
+  const sample = await loadOfficialSample(r.sample_id);
+  assert.deepEqual(Uint8Array.from(r.matrices.mask_image.flat()), sample.mask);
   const bad = await fetch(url + '/api/predict', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sample_id: 'afm-height-01', method: 'magic' })
+    body: JSON.stringify({ sample_id: 'afm_height_0000', method: 'magic' })
   });
   assert.equal(bad.status, 400);
+});
+
+test('structured calcula el error real al ocultar píxeles de una imagen propia completa', async () => {
+  const res = await fetch(url + '/api/predict', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image: Array.from(lattice()), mask_type: 'small_holes',
+      mask_params: { percentage: 10, seed: 3 }, method: 'structured', format: 'matrix' })
+  });
+  assert.equal(res.status, 200);
+  const r = await res.json();
+  assert.equal(r.method, 'structured');
+  assert.equal(r.has_ground_truth, true);
+  assert.ok(Number.isFinite(r.metrics.rmse_normalized) && r.metrics.rmse_normalized >= 0);
 });

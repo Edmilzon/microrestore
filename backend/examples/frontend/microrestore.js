@@ -1,5 +1,5 @@
 // Cliente ES para el navegador. Copia este archivo en el proyecto del frontend.
-// Usa solo las tres rutas públicas. No necesita claves privadas.
+// Usa solo las cuatro rutas públicas. No necesita claves privadas.
 export function createMicroRestore(baseUrl = 'http://127.0.0.1:3000') {
   const base=baseUrl.replace(/\/+$/,'').replace(/\/api$/,'');
   async function request(path, body, signal) {
@@ -23,6 +23,7 @@ export function createMicroRestore(baseUrl = 'http://127.0.0.1:3000') {
   }
   return {
     samples:signal=>request('samples',null,signal),
+    cases:(query={},signal)=>request('cases?'+new URLSearchParams(Object.entries(query).filter(([,v])=>v!=null)),null,signal),
     benchmark:signal=>request('benchmark',null,signal),
     predict:(input,signal)=>{
       if(input instanceof FormData) return request('predict',input,signal);

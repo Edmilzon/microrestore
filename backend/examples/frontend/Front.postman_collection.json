@@ -34,14 +34,15 @@
                   "const r = pm.response.json();",
                   "const first = Object.values(r.samples).flat()[0];",
                   "pm.collectionVariables.set('sampleId', first.id);",
-                  "pm.expect(first.thumbnail).to.include('data:image/png;base64,');"
+                  "pm.expect(first.thumbnail).to.include('data:image/png;base64,');",
+                  "pm.expect(r.total).to.equal(122);"
                 ]
               }
             }
           ]
         },
         {
-          "name": "2 · Predecir con líneas aleatorias",
+          "name": "2 · Reconstruir una muestra con su máscara oficial",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/predict",
@@ -53,7 +54,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"sample_id\": \"{{sampleId}}\",\n  \"mask_type\": \"random_lines\",\n  \"mask_params\": {\n    \"percentage\": 20,\n    \"seed\": 42\n  }\n}",
+              "raw": "{\"sample_id\":\"{{sampleId}}\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -69,8 +70,9 @@
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
-                  "pm.expect(r).to.include.keys('masked_image','mean_image','std_image','abs_error_image');",
-                  "pm.expect(r.metrics).to.include.keys('rmse','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr');"
+                  "pm.expect(r).to.include.keys('masked_image','mean_image','std_image','mask_image');",
+                  "pm.expect(r.metrics).to.include.keys('rmse','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr');",
+                  "pm.expect(r.has_ground_truth).to.equal(false);"
                 ]
               }
             }
@@ -92,7 +94,8 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.expect(r.groups.length).to.be.above(0);",
-                  "pm.expect(r.calibration_curve).to.have.lengthOf(13);"
+                  "pm.expect(r.calibration_curve).to.have.lengthOf(13);",
+                  "pm.expect(r.validation).to.equal('observed_holdout');"
                 ]
               }
             }

@@ -15,6 +15,7 @@ interface Sync {
   hover: Point | null
   onView: Dispatch<SetStateAction<MapView>>
   onHover: (p: Point | null) => void
+  width: string
 }
 
 interface PanelProps extends Sync {
@@ -27,8 +28,9 @@ interface PanelProps extends Sync {
   legend?: boolean
 }
 
-// Tres mapas por fila; en escritorio el lado también se limita para que dos filas quepan en la pantalla.
-const ITEM = 'w-full sm:w-[calc((100%-2rem)/3)] lg:w-[min(calc((100%-2rem)/3),calc((100dvh-18.5rem)/2))]'
+// Tres mapas por fila (dos si no hay mapa de error); en escritorio el lado se limita para que dos filas quepan en la pantalla.
+const ITEM_3 = 'w-full sm:w-[calc((100%-2rem)/3)] lg:w-[min(calc((100%-2rem)/3),calc((100dvh-18.5rem)/2))]'
+const ITEM_2 = 'w-full sm:w-[calc((100%-1rem)/2)] lg:w-[min(calc((100%-1rem)/2),calc((100dvh-18.5rem)/2))]'
 
 const TITLE_TONE: Record<Tone, string> = {
   neutral: 'text-ink-50',
@@ -36,9 +38,9 @@ const TITLE_TONE: Record<Tone, string> = {
   hot: 'text-heat-400',
 }
 
-function MapPanel({ title, caption, src, scale, legend, name, tone, view, hover, onView, onHover }: PanelProps) {
+function MapPanel({ title, caption, src, scale, legend, name, tone, width, view, hover, onView, onHover }: PanelProps) {
   return (
-    <figure className={`m-0 ${ITEM}`}>
+    <figure className={`m-0 ${width}`}>
       <div className="relative">
         <ZoomViewport src={src} alt={title} tone={tone} view={view} hover={hover} onView={onView} onHover={onHover} />
         <span
@@ -97,7 +99,10 @@ function Summary({ result }: { result: Prediction }) {
   return (
     <dl className="m-0 flex flex-wrap items-center gap-1.5" aria-label="Resumen del resultado">
       <Chip label="Modalidad" value={MODALITY_LABELS[result.modality ?? ''] ?? 'Sin especificar'} />
-      <Chip label="Máscara" value={result.mask_type === 'custom' ? 'Propia' : MASK_LABELS[result.mask_type as RealMaskType]} />
+      <Chip
+        label="Máscara"
+        value={`${result.mask_type === 'custom' ? 'Propia' : MASK_LABELS[result.mask_type as RealMaskType]}${result.mask_kind ? ` (${result.mask_kind})` : ''}`}
+      />
       <Chip label="Faltante" value={`${(result.missing_fraction * 100).toFixed(1)} %`} />
       <Chip label="Estrategia" value={strategy} tone="text-violet" />
       {result.has_ground_truth && <Chip label="Error norm." value={formatMetric('rmse_normalized', m.rmse_normalized)} tone="text-signal" />}
@@ -116,11 +121,11 @@ const tool = `grid h-7 min-w-7 cursor-pointer place-items-center rounded-md bord
 
 export default function ResultGrid({ result }: { result: Prediction }) {
   const s = result.scales
-  const base = `${result.sample_id ?? 'imagen'}-${result.mask_type}`
-  // Una sola vista para los cinco mapas: moverse en uno mueve todos.
+  const base = `${result.sample_id ?? 'imagen'}-${result.mask_kind ?? result.mask_type}`
+  const showError = result.has_ground_truth && Boolean(result.abs_error_image)
   const [view, setView] = useState<MapView>(RESET_VIEW)
   const [hover, setHover] = useState<Point | null>(null)
-  const sync: Sync = { view, hover, onView: setView, onHover: setHover }
+  const sync: Sync = { view, hover, onView: setView, onHover: setHover, width: showError ? ITEM_3 : ITEM_2 }
   const px = hover ? { x: Math.min(255, Math.floor(hover.x * 256)), y: Math.min(255, Math.floor(hover.y * 256)) } : null
 
   return (
@@ -157,16 +162,18 @@ export default function ResultGrid({ result }: { result: Prediction }) {
           legend
           name={`${base}-sigma`}
         />
-        <MapPanel
-          {...sync}
-          tone="hot"
-          title="Error absoluto"
-          caption="Diferencia con el original."
-          src={pngSrc(result.abs_error_image)}
-          scale={s.abs_error_image}
-          legend
-          name={`${base}-error`}
-        />
+        {showError && (
+          <MapPanel
+            {...sync}
+            tone="hot"
+            title="Error absoluto"
+            caption="Diferencia con el original, solo en los huecos."
+            src={pngSrc(result.abs_error_image)}
+            scale={s.abs_error_image}
+            legend
+            name={`${base}-error`}
+          />
+        )}
         <MapPanel {...sync} tone="neutral" title="Máscara" caption="Blanco = dato faltante." src={pngSrc(result.mask_image)} name={`${base}-mascara`} />
       </div>
     </div>

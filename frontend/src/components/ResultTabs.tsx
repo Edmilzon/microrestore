@@ -27,15 +27,18 @@ interface Props {
 
 // Respuesta de la reconstrucción repartida en pestañas, para no tener que hacer scroll.
 export default function ResultTabs({ result, busy, onDownload }: Props) {
-  const [tab, setTab] = useState<Tab>('maps')
+  const [chosen, setTab] = useState<Tab>('maps')
   const matrix = useMemo(() => matrixFrom(result), [result])
+  // Sin referencia (muestras del reto) no hay error real con el que comparar σ.
+  const tabs = matrix?.has_ground_truth && matrix.abs_error_image ? TABS : TABS.filter((t) => t.id !== 'diagnostic')
+  const tab = tabs.some((t) => t.id === chosen) ? chosen : 'maps'
   const alerts = buildWarnings(result).filter((w) => w.level !== 'info').length
 
   function key(e: KeyboardEvent<HTMLDivElement>) {
-    const i = TABS.findIndex((t) => t.id === tab)
+    const i = tabs.findIndex((t) => t.id === tab)
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault()
-      const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]
+      const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]
       setTab(next.id)
       document.getElementById(`tab-${next.id}`)?.focus()
     }
@@ -45,7 +48,7 @@ export default function ResultTabs({ result, busy, onDownload }: Props) {
     <section className="flex flex-col rounded-xl border border-white/10 bg-ink-900/80 lg:h-full" aria-label="Resultado">
       <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-3 pt-3">
         <div role="tablist" aria-label="Secciones del resultado" className="flex flex-wrap gap-1" onKeyDown={key}>
-          {TABS.map((t) => {
+          {tabs.map((t) => {
             const on = t.id === tab
             return (
               <button

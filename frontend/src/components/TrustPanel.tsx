@@ -15,9 +15,13 @@ export default function TrustPanel({ result }: { result: Prediction }) {
   return (
     <section aria-label="Confianza y advertencias">
       <p className={`${small} text-ink-200`}>
-        Método: <strong>{METHOD_LABELS[result.method] ?? result.method}</strong>
+        Método:{' '}
+        <strong>
+          {result.method === 'local' && !result.calibrated ? 'interpolación local con σ heurística' : (METHOD_LABELS[result.method] ?? result.method)}
+        </strong>
         {' · '}Faltante: <strong>{(result.missing_fraction * 100).toFixed(1)} %</strong>
         {' · '}Máscara: <strong>{result.mask_type === 'custom' ? 'Propia' : MASK_LABELS[result.mask_type]}</strong>
+        {result.mask_kind && <code className="ml-1 text-signal">({result.mask_kind})</code>}
       </p>
       <ul className="mt-3 flex list-none flex-col gap-2 p-0">
         {warnings.map((w, i) => (

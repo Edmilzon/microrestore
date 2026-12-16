@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Configuración local y de Vercel
+.env
+.env.*
+!.env.example
+.vercel/

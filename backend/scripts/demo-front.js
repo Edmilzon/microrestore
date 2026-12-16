@@ -17,10 +17,10 @@ try {
   const sample=Object.values(catalog.samples).flat()[0];
   console.log('GET /api/samples ·',catalog.total,'muestras de',Object.keys(catalog.samples).length,'modalidades');
   const prediction=await api.predict({
-    sample_id:sample.id, mask_type:'random_lines', mask_params:{percentage:20,seed:42}
+    sample_id:sample.id
   });
   console.log('POST /api/predict ·',sample.id, '·', prediction.missing,'píxeles ocultos');
-  console.table(prediction.metrics);
+  console.log('Máscara asignada',prediction.mask_kind,'· la referencia completa queda en el evaluador oficial.');
   console.log('GET /api/benchmark ·',benchmark.case_count,'casos,',benchmark.groups.length,'grupos y',benchmark.calibration_curve.length,'puntos de calibración');
   const dir=join('outputs','frontend',randomUUID().slice(0,8));
   await mkdir(dir,{recursive:true});

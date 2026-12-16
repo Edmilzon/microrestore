@@ -18,7 +18,10 @@
     "catalog": "node scripts/catalog.js",
     "benchmark": "node scripts/benchmark.js",
     "test:front": "node --test tests/frontend.test.js",
-    "demo:front": "node --env-file-if-exists=.env scripts/demo-front.js"
+    "demo:front": "node --env-file-if-exists=.env scripts/demo-front.js",
+    "catalog:official": "node scripts/catalog.js",
+    "limpiar:demo": "node scripts/retirar-pruebas.js",
+    "export:official": "node scripts/export-official.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",

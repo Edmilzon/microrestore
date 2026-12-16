@@ -52,8 +52,8 @@ function MapPanel({ title, caption, src, scale, legend, name, tone, view, hover,
 
 export default function ResultGrid({ result }: { result: Prediction }) {
   const s = result.scales
-  const base = `${result.sample_id ?? 'imagen'}-${result.mask_type}`
-  // Una sola vista para los cinco mapas: moverse en uno mueve todos.
+  const base = `${result.sample_id ?? 'imagen'}-${result.mask_kind ?? result.mask_type}`
+  const showError = result.has_ground_truth && Boolean(result.abs_error_image)
   const [view, setView] = useState<MapView>(RESET_VIEW)
   const [hover, setHover] = useState<Point | null>(null)
   const sync: Sync = { view, hover, onView: setView, onHover: setHover }
@@ -78,14 +78,14 @@ export default function ResultGrid({ result }: { result: Prediction }) {
           {px ? `x ${px.x}, y ${px.y}` : 'x –, y –'}
         </span>
         <p className={`ml-auto max-w-[44ch] ${muted} ${small}`}>
-          Ctrl y rueda para acercar, arrastra para mover y doble clic para restablecer. Los cinco mapas se mueven juntos.
+          Ctrl y rueda para acercar, arrastra para mover y doble clic para restablecer. Todos los mapas se mueven juntos.
         </p>
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-5">
-        <MapPanel {...sync} tone="neutral" title="Entrada con huecos" caption="Lo que se midió; los huecos aparecen en negro." src={pngSrc(result.masked_image)} name={`${base}-entrada`} />
+      <div className={showError ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-5' : 'grid grid-cols-1 gap-5 sm:grid-cols-2'}>
+        <MapPanel {...sync} tone="neutral" title="Entrada con huecos" caption="Los huecos aparecen en negro sobre las mediciones." src={pngSrc(result.masked_image)} name={`${base}-entrada`} />
         <MapPanel {...sync} tone="neutral" title="Máscara" caption="Blanco = dato faltante." src={pngSrc(result.mask_image)} name={`${base}-mascara`} />
-        <MapPanel {...sync} tone="cool" title="Reconstrucción (media)" caption="Valor más probable en cada píxel." src={pngSrc(result.mean_image)} name={`${base}-media`} />
+        <MapPanel {...sync} tone="cool" title="Reconstrucción (media)" caption="Estimación en cada hueco y mediciones conservadas." src={pngSrc(result.mean_image)} name={`${base}-media`} />
         <MapPanel
           {...sync}
           tone="hot"
@@ -96,16 +96,18 @@ export default function ResultGrid({ result }: { result: Prediction }) {
           legend
           name={`${base}-sigma`}
         />
-        <MapPanel
-          {...sync}
-          tone="hot"
-          title="Error absoluto"
-          caption="Diferencia con el original, solo en los huecos."
-          src={pngSrc(result.abs_error_image)}
-          scale={s.abs_error_image}
-          legend
-          name={`${base}-error`}
-        />
+        {showError && (
+          <MapPanel
+            {...sync}
+            tone="hot"
+            title="Error absoluto"
+            caption="Diferencia con el original, solo en los huecos."
+            src={pngSrc(result.abs_error_image)}
+            scale={s.abs_error_image}
+            legend
+            name={`${base}-error`}
+          />
+        )}
       </div>
     </div>
   )

@@ -1,5 +1,5 @@
-MicroRestore 1.1 | Reto 1.27 | API REST
-GET  /api/samples       Muestras por modalidad y miniaturas
-POST /api/predict       Reconstrucción, mapas y métricas
-GET  /api/benchmark     Comparativas y calibración global
-GET  /api/health        Estado del almacenamiento y configuración
+MicroRestore | Reto 1.27 | API REST
+GET  /api/samples     122 muestras del reto con su máscara fija
+POST /api/predict     Reconstrucción de una muestra por ID o de una imagen propia
+GET  /api/benchmark   Validación local en el 10 % de las mediciones disponibles
+GET  /api/health      Estado del almacenamiento y configuración

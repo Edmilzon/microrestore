@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, API_URL } from './services/api'
-import { ApiError, type Catalog, type ImageRequest, type Prediction } from './services/microrestore'
-import type { RealMaskType } from './services/labels'
-import type { LoadState, Source, Status, View } from './services/types'
+import { ApiError, type Catalog, type Sample, type ImageRequest, type Prediction } from './services/microrestore'
+import { MODALITY_LABELS, type RealMaskType } from './services/labels'
+import { loadCatalog, predictionInput, recognizePreview } from './services/catalog'
+import type { InputMode, Source, View } from './services/types'
 import Navbar from './components/Navbar'
 import InputPanel from './components/InputPanel'
 import ResultGrid from './components/ResultGrid'
@@ -11,7 +12,12 @@ import TrustPanel from './components/TrustPanel'
 import UncertaintyTools from './components/UncertaintyTools'
 import Benchmark from './components/Benchmark'
 import Hero from './components/Hero'
-import { btn, h2, muted, panel } from './components/ui'
+import { btn, h2, muted, panel, small } from './components/ui'
+
+type RunState =
+  | { status: 'idle' | 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'success'; result: Prediction; input: ImageRequest }
 
 function downloadJson(result: Prediction) {
   // Se omiten las imágenes en base64 para que el JSON sea legible.
@@ -20,152 +26,250 @@ function downloadJson(result: Prediction) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
-  a.download = `${result.sample_id ?? 'imagen'}-${result.mask_type}-resultado.json`
+  a.download = `${result.sample_id ?? 'imagen'}-${result.mask_kind ?? result.mask_type}-resultado.json`
   a.click()
   URL.revokeObjectURL(url)
 }
 
+function Preview({ source, mode }: { source: Source; mode: InputMode }) {
+  if (mode === 'file') {
+    return (
+      <section className={panel}>
+        <h2 className={h2}>Reconstruir tu imagen</h2>
+        <div className={`max-w-prose space-y-3 text-sm ${muted}`}>
+          <p>La app convierte las imágenes a escala de grises y las ajusta a 256 × 256 sin recortar. Las transparencias y los márgenes se rellenan de negro. Usa una imagen estática de hasta 16 megapíxeles.</p>
+          <p>Para conservar los valores de una matriz, usa NPY de 256 × 256. Si contiene valores NaN, la app reconstruye esos huecos. En una imagen completa se aplica la máscara que elijas.</p>
+          <p>Para las imágenes del reto, abre <strong className="text-signal">Reto 1.27</strong> y elige la muestra. Así usas sus mediciones y su máscara original.</p>
+        </div>
+      </section>
+    )
+  }
+  if (source.kind !== 'sample') {
+    return (
+      <section className={`${panel} ${muted}`}>
+        <h2 className={h2}>Resultado</h2>
+        Elige una muestra del catálogo para ver su reconstrucción.
+      </section>
+    )
+  }
+
+  const { sample } = source
+  return (
+    <section className={`${panel} grid items-center gap-5 sm:grid-cols-[minmax(9rem,14rem)_1fr]`}>
+      <img
+        className="mx-auto aspect-square w-full max-w-56 rounded-lg border border-ink-700 [image-rendering:pixelated]"
+        src={sample.thumbnail}
+        alt={`Vista previa de ${sample.name}`}
+      />
+      <div className="min-w-0">
+        <div className="mb-2 text-xs font-medium tracking-wide text-signal uppercase">
+          Reto 1.27 · Vista previa
+        </div>
+        <h2 className="font-display text-xl font-semibold text-ink-50">
+          {MODALITY_LABELS[sample.modality]}
+        </h2>
+        <p className="mt-1 font-mono text-xs wrap-anywhere text-ink-300">{sample.id} · 256 × 256 px</p>
+        <p className="mt-4 max-w-prose text-sm text-ink-200">
+          El azul indica los píxeles que faltan. Cada muestra ya incluye su máscara. Pulsa <strong>Reconstruir</strong> para estimar los valores faltantes y su incertidumbre.
+        </p>
+        <p className={`mt-3 max-w-prose ${small} ${muted}`}>
+          El servidor del reto conserva la imagen completa y calcula la puntuación oficial por separado.
+        </p>
+      </div>
+    </section>
+  )
+}
+
 export default function App() {
+  const [mode, setMode] = useState<InputMode>('official')
+  const [view, setView] = useState<View>('viewer')
   const [catalog, setCatalog] = useState<Catalog | null>(null)
-  const [catalogState, setCatalogState] = useState<LoadState>('loading')
-  const [source, setSource] = useState<Source>({ kind: 'none' })
+  const [catalogError, setCatalogError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  const [selected, setSelected] = useState<Sample | null>(null)
+  const [upload, setUpload] = useState<File | null>(null)
+  const [recognizedName, setRecognizedName] = useState('')
+  const [checkedUpload, setCheckedUpload] = useState<File | null>(null)
+  const checking = !!(upload && upload !== checkedUpload && !catalogError && view === 'viewer' &&
+    upload.size > 0 && upload.size <= 3 * 1024 ** 2 && (upload.type === 'image/png' || /\.png$/i.test(upload.name)))
+  const sample = selected ?? catalog?.samples.afm_height[0]
+  const source: Source = mode === 'official' && sample
+    ? { kind: 'sample', sample }
+    : upload ? { kind: 'file', file: upload, name: upload.name } : { kind: 'none' }
   const [maskType, setMaskType] = useState<RealMaskType>('random_lines')
   const [percentage, setPercentage] = useState(20)
   const [seed, setSeed] = useState(42)
-  const [status, setStatus] = useState<Status>('idle')
-  const [result, setResult] = useState<Prediction | null>(null)
-  const [lastInput, setLastInput] = useState<ImageRequest | null>(null) // petición de la última reconstrucción
-  const [runId, setRunId] = useState(0)
-  const [error, setError] = useState('')
-  const [view, setView] = useState<View>('viewer')
+  const [job, setJob] = useState<RunState>({ status: 'idle' })
   const controller = useRef<AbortController | null>(null)
 
-  const fetchCatalog = useCallback(() => {
-    api
-      .samples()
-      .then((c) => {
-        setCatalog(c)
-        setCatalogState('ready')
-        const first = Object.values(c.samples).flat()[0]
-        if (first) setSource((s) => (s.kind === 'none' ? { kind: 'sample', id: first.id, name: first.name } : s))
+  useEffect(() => {
+    const ctrl = new AbortController()
+    loadCatalog(api, ctrl.signal)
+      .then((data) => {
+        if (!ctrl.signal.aborted) setCatalog(data)
       })
-      .catch(() => setCatalogState('error'))
-  }, [])
-
-  const retryCatalog = useCallback(() => {
-    setCatalogState('loading')
-    fetchCatalog()
-  }, [fetchCatalog])
+      .catch(() => {
+        if (!ctrl.signal.aborted) setCatalogError('No se pudo abrir el catálogo de 122 imágenes. Comprueba la conexión y vuelve a intentarlo.')
+      })
+    return () => ctrl.abort()
+  }, [attempt])
 
   useEffect(() => {
-    fetchCatalog()
-  }, [fetchCatalog])
+    if (!checking || !upload) return
+    const ctrl = new AbortController()
+    const timer = window.setTimeout(() => {
+      ctrl.abort()
+      setCheckedUpload(upload)
+    }, 3000)
+    // Espera brevemente si se seleccionó la imagen antes de cargar el índice.
+    if (catalog) {
+      recognizePreview(upload, catalog, ctrl.signal)
+        .catch(() => undefined) // Sin Web Crypto o sin el índice se conserva la subida normal.
+        .then((match) => {
+          window.clearTimeout(timer)
+          if (ctrl.signal.aborted) return
+          if (!match) {
+            setCheckedUpload(upload)
+            return
+          }
+          setRecognizedName(upload.name)
+          setSelected(match)
+          setUpload(null)
+          setMode('official')
+        })
+    }
+    return () => {
+      window.clearTimeout(timer)
+      ctrl.abort()
+    }
+  }, [checking, upload, catalog])
+
+  useEffect(() => () => controller.current?.abort(), [])
+
+  function resetPrediction() {
+    controller.current?.abort()
+    setJob({ status: 'idle' })
+  }
+
+  function changeMode(next: InputMode) {
+    if (next === mode) return
+    resetPrediction()
+    setUpload(null)
+    setRecognizedName('')
+    setCheckedUpload(null)
+    setMode(next)
+  }
+
+  function chooseSource(value: Source) {
+    resetPrediction()
+    setRecognizedName('')
+    setCheckedUpload(null)
+    if (value.kind === 'sample') {
+      setSelected(value.sample)
+      setMode('official')
+    }
+    setUpload(value.kind === 'file' ? value.file : null)
+  }
 
   async function run() {
-    if (source.kind === 'none') return
+    if (source.kind === 'none' || checking) return
     controller.current?.abort()
     const ctrl = new AbortController()
     controller.current = ctrl
-    setStatus('loading')
-    setError('')
-    const base = { mask_type: maskType, mask_params: { percentage, seed } }
-    const input: ImageRequest =
-      source.kind === 'sample' ? { sample_id: source.id, ...base } : { image: source.file, ...base }
+    setJob({ status: 'loading' })
+    const input = predictionInput(source, maskType, percentage, seed)
     try {
-      const res = await api.predict(input, ctrl.signal)
-      setResult(res)
-      setLastInput(input)
-      setRunId((n) => n + 1)
-      setStatus('success')
+      const result = await api.predict(input, ctrl.signal)
+      if (ctrl.signal.aborted) return
+      if (source.kind === 'sample' && (result.synthetic !== false || result.has_ground_truth !== false ||
+          result.mask_kind !== source.sample.mask_kind || result.sample_id !== source.sample.id)) {
+        setJob({ status: 'error', message: 'El resultado no corresponde a la muestra elegida. Actualiza el backend con las 122 imágenes del reto.' })
+        return
+      }
+      setJob({ status: 'success', result, input })
     } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return
-      setError(
-        e instanceof ApiError
-          ? `${e.message} (código ${e.status})`
-          : `No se pudo contactar con el backend en ${API_URL}. ¿Está corriendo «npm start» en backend/?`,
-      )
-      setStatus('error')
+      if (ctrl.signal.aborted) return
+      let message = `No se pudo contactar con el backend en ${API_URL}.`
+      if (e instanceof ApiError) {
+        if (mode === 'official' && [400, 404, 422, 503].includes(e.status)) {
+          message = 'El backend no pudo abrir esta muestra. Comprueba que esté desplegada la versión con las 122 imágenes y sus máscaras.'
+        } else if (mode === 'file' && /monocanal, sin paleta|Usa un archivo PNG, TIFF o NPY válido/.test(e.message)) {
+          message = 'La versión anterior del backend sigue activa. Actualiza el backend para convertir automáticamente las imágenes a escala de grises.'
+        } else {
+          message = e.message
+        }
+      }
+      setJob({ status: 'error', message })
     }
   }
 
   return (
     <div className="relative min-h-screen overflow-x-clip bg-ink-950 text-ink-100">
-      {/* Fondo: dos halos (frío arriba a la izquierda, cálido a la derecha) y una cuadrícula que se desvanece. */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(56rem_30rem_at_10%_-10%,rgb(124_92_255/0.28),transparent),radial-gradient(48rem_28rem_at_100%_0%,rgb(24_212_255/0.13),transparent),radial-gradient(40rem_24rem_at_60%_110%,rgb(255_45_120/0.08),transparent)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.03)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.03)_1px,transparent_1px)] bg-size-[44px_44px] [mask-image:linear-gradient(to_bottom,black,transparent_65%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.03)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.03)_1px,transparent_1px)] bg-size-[44px_44px] [mask-image:linear-gradient(rgb(0,0,0),transparent_65%)]"
       />
       <div className="relative z-10">
-      <Navbar view={view} onView={setView} apiUrl={API_URL} />
-
-      <div className="mx-auto max-w-350 px-5 pt-4 pb-16">
-        <div hidden={view !== 'viewer'}>
-          <Hero />
-        </div>
-
-        <div hidden={view !== 'benchmark'}>
-          <Benchmark />
-        </div>
-
-        <main className="grid items-start gap-4 lg:grid-cols-[340px_1fr]" hidden={view !== 'viewer'}>
-          <InputPanel
-            catalog={catalog}
-            catalogState={catalogState}
-            onRetryCatalog={retryCatalog}
-            source={source}
-            onSource={setSource}
-            maskType={maskType}
-            onMaskType={setMaskType}
-            percentage={percentage}
-            onPercentage={setPercentage}
-            seed={seed}
-            onSeed={setSeed}
-            onRun={run}
-            running={status === 'loading'}
-          />
-
-          <div aria-live="polite">
-            {status === 'idle' && (
-              <section className={`${panel} ${muted}`}>
-                <h2 className={h2}>Resultado</h2>
-                <p>
-                  Elige una muestra, el tipo de dato faltante y pulsa <strong>Reconstruir</strong>.
-                </p>
-              </section>
-            )}
-            {status === 'error' && (
-              <section className={`${panel} border-heat-600`} role="alert">
-                <h2 className={`${h2} text-heat-600`}>No se pudo reconstruir</h2>
-                <p className="mb-3">{error}</p>
-                <button type="button" className={btn} onClick={run}>
-                  Reintentar
-                </button>
-              </section>
-            )}
-            {status === 'loading' && !result && <section className={`${panel} ${muted}`}>Reconstruyendo…</section>}
-            {result && status !== 'error' && (
-              <div className={status === 'loading' ? 'pointer-events-none opacity-50' : ''}>
-                <section className={panel}>
-                  <div className="flex items-start justify-between">
-                    <h2 className={h2}>Resultado</h2>
-                    <button type="button" className={btn} onClick={() => downloadJson(result)}>
-                      Descargar JSON
-                    </button>
-                  </div>
-                  <ResultGrid result={result} />
+        <Navbar view={view} onView={setView} apiUrl={API_URL} />
+        <div className="mx-auto max-w-350 px-5 pt-4 pb-16">
+          <div hidden={view !== 'viewer'}><Hero /></div>
+          <div hidden={view !== 'benchmark'}><Benchmark /></div>
+          <main className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]" hidden={view !== 'viewer'}>
+            <InputPanel
+              mode={mode}
+              onMode={changeMode}
+              catalog={catalog}
+              catalogError={catalogError}
+              onRetryCatalog={() => { setCatalogError(''); setAttempt((n) => n + 1) }}
+              source={source}
+              onSource={chooseSource}
+              maskType={maskType}
+              onMaskType={(value) => { resetPrediction(); setMaskType(value) }}
+              percentage={percentage}
+              onPercentage={(value) => { resetPrediction(); setPercentage(value) }}
+              seed={seed}
+              onSeed={(value) => { resetPrediction(); setSeed(value) }}
+              checking={checking}
+              recognizedName={recognizedName}
+              onRun={run}
+              running={job.status === 'loading'}
+            />
+            <div aria-live="polite" className="min-w-0">
+              {job.status === 'idle' && <Preview source={source} mode={mode} />}
+              {job.status === 'error' && (
+                <section className={`${panel} border-heat-600`} role="alert">
+                  <h2 className={`${h2} text-heat-600`}>No se pudo reconstruir</h2>
+                  <p className="mb-3">{job.message}</p>
+                  <button type="button" className={btn} onClick={run}>Reintentar</button>
                 </section>
-                <TrustPanel result={result} />
-                {lastInput && <UncertaintyTools key={runId} input={lastInput} metrics={result.metrics} />}
-                <MetricsPanel metrics={result.metrics} hasGroundTruth={result.has_ground_truth} />
-              </div>
-            )}
-          </div>
-        </main>
-      </div>
+              )}
+              {job.status === 'loading' && <section className={`${panel} ${muted}`}>Reconstruyendo…</section>}
+              {job.status === 'success' && (
+                <>
+                  <section className={panel}>
+                    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h2 className="font-display text-lg font-semibold tracking-wide text-ink-100">Resultado</h2>
+                        <p className="font-mono text-xs wrap-anywhere text-ink-300">
+                          {mode === 'official' ? 'Reto 1.27' : 'Archivo'} · {job.result.sample_id ?? (source.kind === 'file' ? source.name : '')}
+                        </p>
+                      </div>
+                      <button type="button" className={btn} onClick={() => downloadJson(job.result)}>Descargar JSON</button>
+                    </div>
+                    <ResultGrid result={job.result} />
+                  </section>
+                  <TrustPanel result={job.result} />
+                  <UncertaintyTools input={job.input} metrics={job.result.metrics} hasGroundTruth={job.result.has_ground_truth} />
+                  {job.result.has_ground_truth && <MetricsPanel metrics={job.result.metrics} hasGroundTruth />}
+                </>
+              )}
+            </div>
+          </main>
+        </div>
       </div>
     </div>
   )

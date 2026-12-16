@@ -61,7 +61,7 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
         Filtro de confianza
       </h2>
       <p className={`${muted} ${small}`}>
-        Marca los huecos donde la incertidumbre (σ) es demasiado alta para confiar en la reconstrucción.
+        Destaca los huecos con mayor incertidumbre (σ) en esta imagen. El porcentaje selecciona píxeles según su σ.
       </p>
 
       <div className="mt-3 grid gap-4 md:grid-cols-[256px_1fr]">
@@ -81,7 +81,7 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
 
         <div className="flex flex-col gap-2.5">
           <label className={fieldLabel} htmlFor="keep">
-            Confiar en el <strong>{keep} %</strong> de los huecos con menor σ
+            Conservar el <strong>{keep} %</strong> de los huecos con menor σ
           </label>
           <input
             id="keep"
@@ -103,12 +103,12 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
               <dd className={statValue}>{Number.isFinite(threshold) ? fmt(threshold) : keep >= 100 ? 'sin límite' : 'ninguno'}</dd>
             </div>
             <div className={statBox}>
-              <dt className={statLabel}>Huecos confiables</dt>
+              <dt className={statLabel}>Huecos bajo el umbral</dt>
               <dd className={statValue}>
                 {stats.trusted} de {stats.missing} ({(stats.trustedFraction * 100).toFixed(0)} %)
               </dd>
             </div>
-            {stats.meanErrorTrusted !== null || stats.meanErrorRejected !== null ? (
+            {matrix.has_ground_truth && (stats.meanErrorTrusted !== null || stats.meanErrorRejected !== null) && (
               <>
                 <div className={statBox}>
                   <dt className={statLabel}>Error medio, zona confiable</dt>
@@ -119,14 +119,9 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
                   <dd className={statValue}>{fmt(stats.meanErrorRejected)}</dd>
                 </div>
               </>
-            ) : (
-              <div className={statBox}>
-                <dt className={statLabel}>Error real</dt>
-                <dd className={`${statValue} font-medium text-ink-400`}>Sin referencia</dd>
-              </div>
             )}
           </dl>
-          {comparable && (
+          {matrix.has_ground_truth && comparable && (
             <p className={small}>
               {stats.meanErrorRejected! > stats.meanErrorTrusted!
                 ? 'La zona descartada tiene más error: σ está señalando dónde falla la reconstrucción.'

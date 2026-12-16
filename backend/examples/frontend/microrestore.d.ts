@@ -8,10 +8,10 @@ export type MaskParams = {
   radius?: number; line_width?: number; gap_width?: number;
 };
 export interface Sample {
-  id:string; modality:Modality; name:string; thumbnail:string; synthetic:boolean;
+  id:string; modality:Modality; name:string; thumbnail:string; synthetic:false; dataset:string; mask_kind:string; mask_type:Exclude<MaskType,'custom'>; missing_fraction:number;
 }
 export interface Catalog {
-  samples:Record<Modality,Sample[]>; total:number; synthetic:boolean;
+  samples:Record<Modality,Sample[]>; total:number; synthetic:false; collection:'official';
   width:256; height:256; mask_types:MaskType[];
 }
 export interface Metrics {
@@ -25,7 +25,7 @@ export type PredictionInput = ({sample_id:string;image?:never}|{image:ImageInput
   format?:'matrix'|'base64'; method?:'local';
 };
 export interface Prediction<T=string> {
-  sample_id:string|null; modality:Modality|null; synthetic:boolean|null;
+  sample_id:string|null; modality:Modality|null; synthetic:false|null; dataset?:string; mask_kind?:string;
   width:256;height:256;method:'local'|'hybrid';gemini_model:string|null;
   mask_type:MaskType;mask_params:MaskParams;missing:number;missing_fraction:number;
   has_ground_truth:boolean;calibrated:false;format:'base64'|'matrix';mime_type:'image/png'|null;
@@ -41,7 +41,7 @@ export interface BenchmarkGroup extends Summary {
   modality:Modality; mask_type:Exclude<MaskType,'custom'>; count:number; masked_pixels_per_image:number;
 }
 export interface Benchmark extends Summary {
-  method:'local'; synthetic:boolean; generated_at:string; mask_params:MaskParams;
+  method:'local'; synthetic:false; validation:'observed_holdout'; generated_at:string; mask_params:MaskParams;
   sample_count:number; case_count:number; groups:BenchmarkGroup[]; aggregation:Record<string,string>;
 }
 export interface MicroRestore {

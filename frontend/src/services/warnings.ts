@@ -10,13 +10,16 @@ export interface Warning {
 // Convierte los datos de la respuesta en avisos claros, no técnicos.
 export function buildWarnings(r: Prediction): Warning[] {
   const out: Warning[] = []
-  if (r.synthetic) {
-    out.push({ level: 'info', text: 'La imagen es sintética (demostración). Los resultados no describen una muestra real.' })
+  if (r.mask_kind) {
+    out.push({
+      level: 'info',
+      text: 'Los organizadores del reto 1.27 conservan la referencia completa. El servidor oficial evalúa la media y la desviación estándar de los píxeles faltantes. Esta vista solo muestra la reconstrucción local.',
+    })
   }
   if (r.calibrated === false) {
     out.push({
       level: 'warn',
-      text: 'La incertidumbre aún no está calibrada con datos reales. Úsala para comparar zonas dentro de una imagen, no como probabilidad exacta.',
+      text: 'La incertidumbre aún no está calibrada con datos reales. Úsala para comparar zonas de una misma imagen.',
     })
   }
   if (r.missing_fraction > 0.4) {
@@ -31,6 +34,10 @@ export function buildWarnings(r: Prediction): Warning[] {
       text: `Con «${MASK_LABELS[r.mask_type]}» el algoritmo extrapola lejos del dato visible: puede perderse la forma de granos, bordes de dominio o el período de una red.`,
     })
   }
+  if (!r.has_ground_truth) {
+    if (!r.mask_kind) out.push({ level: 'info', text: 'Para medir el error real hace falta una imagen completa de referencia.' })
+    return out
+  }
   const m = r.metrics
   if (m.coverage_2sigma != null && m.coverage_2sigma < 0.85) {
     out.push({
@@ -40,9 +47,6 @@ export function buildWarnings(r: Prediction): Warning[] {
   }
   if (m.coverage_2sigma != null && m.coverage_2sigma > 0.99) {
     out.push({ level: 'info', text: 'La incertidumbre parece sobrestimada (cobertura 2σ cercana al 100 %).' })
-  }
-  if (!r.has_ground_truth) {
-    out.push({ level: 'info', text: 'Sin imagen original completa no hay error real ni métricas de calidad.' })
   }
   return out
 }

@@ -9,7 +9,8 @@ import {TYPES} from '../algorithms/masks.js';
 for(const k of ['ALLOWED_ORIGIN','FRONT_PUBLIC','VERCEL','VERCEL_ENV','API_TOKEN','DATABASE_URL','GEMINI_API_KEY','NODE_ENV']) delete process.env[k];
 let server,url,client,index,sample_id;
 const keys=['rmse','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr'];
-const run=()=>({sample_id,mask_type:'random_lines',mask_params:{percentage:20,seed:42}});
+const run=()=>({sample_id});
+const upload=async()=>({image:'data:image/png;base64,'+(await readFile(new URL('../examples/referencias/lattice.png',import.meta.url))).toString('base64'),mask_type:'random_lines',mask_params:{percentage:20,seed:42}});
 const call=(data,origin='http://localhost:5173',headers={})=>fetch(url+'/api/predict',{method:'POST',
   headers:{'Content-Type':'application/json',Origin:origin,...headers},body:JSON.stringify(data)});
 before(async()=>{
@@ -22,13 +23,18 @@ before(async()=>{
 after(()=>server.close());
 test('Interfaz de muestras, seis métricas, mapas y escalas',async()=>{
   assert.equal(Object.keys(index.samples).length,5);
-  assert.equal(index.mask_types.length,7);
+  assert.deepEqual(index.mask_types,TYPES);
+  assert.equal(index.total,122);
   const first=Object.values(index.samples).flat()[0];
   assert.ok(pngSrc(first.thumbnail).startsWith('data:image/png;base64,'));
   const res=await call(run());
   assert.equal(res.status,200);
   assert.equal(res.headers.get('access-control-allow-origin'),'http://localhost:5173');
-  const result=await res.json();
+  const official=await res.json();
+  assert.equal(official.has_ground_truth,false);
+  assert.equal(official.mask_kind,first.mask_kind);
+  assert.equal(official.abs_error_image,undefined);
+  const result=await client.predict(await upload());
   assert.equal(result.missing,13056);
   assert.deepEqual(Object.keys(result.metrics).sort(),keys.slice().sort());
   assert.equal(result.calibration_curve.length,13);
@@ -72,16 +78,18 @@ test('Matriz normalizada de 256×256 y máscara de usuario con referencia separa
   image[1][1]=0;
   assert.equal((await call({image,mask,ground_truth:reference})).status,422);
 });
-test('Los seis tipos de máscara funcionan para cada consulta y coinciden con el benchmark',async()=>{
+test('Las imágenes propias admiten seis máscaras y el benchmark agrupa solo casos del reto',async()=>{
   const data=await client.benchmark();
-  assert.equal(data.case_count,index.total*6);
+  assert.equal(data.case_count,index.total);
+  assert.equal(data.validation,'observed_holdout');
   assert.equal(data.groups.length,Object.values(index.samples).filter(v=>v.length).length*6);
   const modality=Object.values(index.samples).flat()[0].modality;
   for(const mask_type of TYPES){
-    const pred=await client.predict({...run(),mask_type});
+    const pred=await client.predict({...await upload(),mask_type});
     assert.equal(pred.mask_type,mask_type);
     const group=data.groups.find(x=>x.modality===modality&&x.mask_type===mask_type);
-    assert.equal(pred.missing,group.masked_pixels_per_image);
+    assert.ok(pred.missing>0 && pred.missing<65536);
+    assert.ok(group.count>0);
     assert.equal(group.calibration_curve.length,13);
   }
   assert.equal(data.calibration_curve.length,13);
@@ -95,7 +103,7 @@ test('Entrada base64, controles inválidos y rutas privadas aisladas',async()=>{
   assert.equal((await call({sample_id:'fantasma'})).status,404);
   assert.equal((await call({...run(),mask_type:'custom'})).status,400);
   assert.equal((await call({...run(),mask_type:'otro'})).status,400);
-  assert.equal((await call({...run(),method:'hybrid',consent:true})).status,503);
+  assert.equal((await call({...await upload(),method:'hybrid',consent:true})).status,503);
   assert.deepEqual(await (await fetch(url+'/api/history')).json(),[]);
 });
 test('CORS, acceso público del front sin base de datos y token obligatorio para Gemini',async()=>{
@@ -120,4 +128,16 @@ test('CORS, acceso público del front sin base de datos y token obligatorio para
   }finally{
     for(const k of ['ALLOWED_ORIGIN','VERCEL','FRONT_PUBLIC','API_TOKEN'])delete process.env[k];
   }
+});
+
+test('Un NPY con huecos usa los NaN sin añadir una máscara simulada',async()=>{
+  const file=await readFile(new URL('../reto-127/pares/stem/stem_0000__masked.npy',import.meta.url));
+  const prediction=await client.predict({image:new Blob([file]),mask_type:'random_lines',mask_params:{percentage:60,seed:6}});
+  const target=await client.predict({sample_id:'stem_0000'});
+  assert.equal(prediction.mask_type,'custom');
+  assert.equal(prediction.mask_params.source,'nan');
+  assert.equal(prediction.has_ground_truth,false);
+  assert.equal(prediction.abs_error_image,undefined);
+  assert.ok(Object.values(prediction.metrics).every(v=>v===null));
+  for(const key of ['mask_image','mean_image','masked_image','std_image','missing']) assert.equal(prediction[key],target[key]);
 });

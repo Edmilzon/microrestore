@@ -1,17 +1,19 @@
 import { ApiError, requireValue } from './errorHandler.js';
 
-const MAX_BODY = 3 * 1024 * 1024;
+export const MAX_BODY = 3 * 1024 * 1024;
+// Se admite el encabezado de un formulario además de los 3 MiB de archivos.
+export const MAX_MULTIPART = MAX_BODY + 64 * 1024;
 export function uuid(value) {
   requireValue(typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value), 'Se necesita un identificador UUID válido.');
   return value.toLowerCase();
 }
-export async function readBytes(request) {
-  requireValue(!(Number(request.headers.get('content-length')) > MAX_BODY), 'Máximo 3 MiB por solicitud.', 413);
+export async function readBytes(request, limit=MAX_BODY) {
+  requireValue(!(Number(request.headers.get('content-length')) > limit), 'Máximo 3 MiB por solicitud.', 413);
   const buffers = [];
   let size = 0;
   if (request.body) for await (const chunk of request.body) {
     size += chunk.length;
-    requireValue(size <= MAX_BODY, 'Máximo 3 MiB por solicitud.', 413);
+    requireValue(size <= limit, 'Máximo 3 MiB por solicitud.', 413);
     buffers.push(chunk);
   }
   requireValue(size > 0, 'El cuerpo está vacío.');

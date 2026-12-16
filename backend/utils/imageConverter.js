@@ -6,6 +6,7 @@ class FormatError extends Error {}
 
 const SIDE = 256
 const COUNT = SIDE ** 2
+const MAX_PHOTO_PIXELS = 4096 ** 2
 const NPY = Buffer.from([0x93, 78, 85, 77, 80, 89])
 const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 const TIFF = ['49492a00', '4d4d002a']
@@ -58,17 +59,43 @@ function readNpy(bytes) {
   return result
 }
 
-async function raster(bytes, generated) {
-  const image = sharp(bytes, { ignoreIcc: true, limitInputPixels: generated ? 4096 ** 2 : COUNT })
+// libvips puede leer solo el fotograma inicial de un APNG. El bloque acTL
+// precede al primer IDAT y declara cuántos fotogramas contiene.
+function animatedPng(bytes) {
+  for (let i = PNG.length; i + 12 <= bytes.length; i += 12 + bytes.readUInt32BE(i)) {
+    const type = bytes.toString('ascii', i + 4, i + 8)
+    if (type === 'IDAT' || type === 'IEND') return false
+    if (type === 'acTL') return bytes.readUInt32BE(i + 8) > 1
+  }
+  return false
+}
+
+async function raster(bytes, generated, photo) {
+  const image = sharp(bytes, { ignoreIcc: true, limitInputPixels: generated || photo ? MAX_PHOTO_PIXELS : COUNT })
   const meta = await image.metadata()
-  if ((meta.pages ?? 1) !== 1) throw new FormatError('Selecciona una imagen de una sola página.')
+  if ((meta.pages ?? 1) !== 1 || (meta.format === 'png' && animatedPng(bytes))) {
+    throw new FormatError('Selecciona una imagen estática de una sola página.')
+  }
   if (generated) {
     const gray = await image.removeAlpha().resize(SIDE, SIDE, { fit: 'fill' })
       .toColourspace('b-w').raw({ depth: 'uchar' }).toBuffer()
     return Float64Array.from(gray)
   }
-  if (meta.width !== SIDE || meta.height !== SIDE) throw new FormatError(DIM_ERROR)
-  if (meta.channels !== 1 || !['b-w', 'grey16'].includes(meta.space) || meta.isPalette) {
+  const square = meta.width === SIDE && meta.height === SIDE
+  const mono = meta.channels === 1 && ['b-w', 'grey16'].includes(meta.space) && !meta.isPalette && !meta.hasAlpha
+  // Mantener los datos monocanal nativos de microscopía en el camino sin pérdidas.
+  // Las fotos se encajan completas en el lienzo, incluso si tienen transparencia.
+  if (photo && !(square && mono && ['png', 'tiff'].includes(meta.format))) {
+    const deep = meta.depth === 'ushort'
+    const { data, info } = await image.autoOrient().flatten({ background: '#000' })
+      .resize(SIDE, SIDE, { fit: 'contain', background: '#000' })
+      .toColourspace(deep ? 'grey16' : 'b-w')
+      .raw({ depth: deep ? 'ushort' : 'uchar' }).toBuffer({ resolveWithObject: true })
+    if (info.channels !== 1 || info.width !== SIDE || info.height !== SIDE) throw new FormatError(DIM_ERROR)
+    return Float64Array.from(deep ? new Uint16Array(data.buffer, data.byteOffset, COUNT) : data)
+  }
+  if (!square) throw new FormatError(DIM_ERROR)
+  if (!mono) {
     throw new FormatError('Usa PNG o TIFF monocanal, sin paleta, transparencia ni color.')
   }
   const Type = {
@@ -86,8 +113,8 @@ async function raster(bytes, generated) {
   return Float64Array.from(new Type(raw))
 }
 
-/** Solo las imágenes creadas por Gemini se redimensionan y convierten a escala de grises. */
-export async function decodeImage(buffer, { mask = false, generated = false } = {}) {
+/** La adaptación fotográfica se habilita únicamente para imágenes de /api/predict. */
+export async function decodeImage(buffer, { mask = false, generated = false, photo = false } = {}) {
   if (!(buffer instanceof Uint8Array) || !buffer.length) throw new FormatError('Falta el archivo de imagen.')
   const bytes = Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength)
   const npy = bytes.subarray(0, NPY.length).equals(NPY)
@@ -95,14 +122,17 @@ export async function decodeImage(buffer, { mask = false, generated = false } = 
   const tif = TIFF.includes(bytes.toString('hex', 0, 4))
   const jpg = bytes.toString('hex', 0, 3) === 'ffd8ff'
   const webp = bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP'
-  if (generated ? !(png || jpg || webp) : !(png || tif || npy)) {
-    throw new FormatError(generated ? 'Gemini debe devolver un PNG, JPEG o WebP.' : 'Usa un archivo PNG, TIFF o NPY válido.')
+  const adapt = photo && !mask && !generated
+  if (generated ? !(png || jpg || webp) : !(png || tif || npy || (adapt && (jpg || webp)))) {
+    if (generated) throw new FormatError('Gemini debe devolver un PNG, JPEG o WebP.')
+    throw new FormatError(adapt ? 'Elige una imagen PNG, TIFF, JPEG o WebP, o una matriz NPY.' : 'Usa un archivo PNG, TIFF o NPY válido.')
   }
   let values
   try {
-    values = npy ? readNpy(bytes) : await raster(bytes, generated)
+    values = npy ? readNpy(bytes) : await raster(bytes, generated, adapt)
   } catch (error) {
     if (error instanceof FormatError) throw error
+    if (adapt) throw new FormatError('No se pudo leer la imagen. Verifica que esté completa y tenga como máximo 16 777 216 píxeles.')
     throw new FormatError(generated ? 'La imagen de Gemini está dañada o excede los límites.' : 'Imagen no válida. Verifica el formato y el tamaño de 256 × 256.')
   }
   if (values.length !== COUNT) throw new FormatError(DIM_ERROR)

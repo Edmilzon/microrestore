@@ -1,4 +1,4 @@
-// Cliente de la API de MicroRestore (contrato v1.1 del backend).
+// Cliente de la API de MicroRestore (reto 1.27).
 // Usa solo las tres rutas públicas. No necesita claves privadas.
 
 export type Modality = 'afm_height' | 'pfm_amplitude' | 'topography' | 'kpfm' | 'haadf_stem'
@@ -28,21 +28,27 @@ export interface MaskParams {
   gap_width?: number
 }
 
+export type MaskKind = 'scan_lines' | 'random_lines' | 'lakes' | 'blobs' | 'dropped_pixels' | 'cutoff'
+export type Dataset = Exclude<Modality, 'haadf_stem'> | 'stem'
+
 export interface Sample {
   id: string
   modality: Modality
   name: string
   thumbnail: string
-  synthetic: boolean
+  synthetic: false
+  dataset: Dataset
+  mask_kind: MaskKind
+  mask_type: Exclude<MaskType, 'custom'>
+  missing_fraction: number
 }
 
 export interface Catalog {
+  collection: 'official'
   samples: Record<Modality, Sample[]>
   total: number
-  synthetic: boolean
-  width: 256
-  height: 256
-  mask_types: MaskType[]
+  synthetic: false
+  source_sha256: string
 }
 
 export interface Metrics {
@@ -85,8 +91,10 @@ export type ImageRequest = PredictionInput & { format?: 'base64' }
 
 export interface Prediction<T = string> {
   sample_id: string | null
+  mask_kind?: MaskKind
+  dataset?: Dataset
   modality: Modality | null
-  synthetic: boolean | null
+  synthetic: false | null
   width: 256
   height: 256
   method: 'local' | 'hybrid'
@@ -123,13 +131,17 @@ export interface BenchmarkGroup extends Summary {
   mask_type: Exclude<MaskType, 'custom'>
   count: number
   masked_pixels_per_image: number
+  held_pixels: number
 }
 
 export interface Benchmark extends Summary {
   method: 'local'
-  synthetic: boolean
+  synthetic: false
+  validation: 'observed_holdout'
   generated_at: string
   mask_params: MaskParams
+  held_pixels: number
+  observed_pixels: number
   sample_count: number
   case_count: number
   groups: BenchmarkGroup[]
@@ -192,7 +204,7 @@ export function createMicroRestore(baseUrl = 'http://127.0.0.1:3000'): MicroRest
   }
 
   return {
-    samples: (signal) => request<Catalog>('samples', null, signal),
+    samples: (signal) => request<Catalog>('samples?collection=official', null, signal),
     benchmark: (signal) => request<Benchmark>('benchmark', null, signal),
     predict: predict as MicroRestore['predict'],
   }

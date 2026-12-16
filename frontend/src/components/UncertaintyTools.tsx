@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../services/api'
 import type { Metrics, ImageRequest } from '../services/microrestore'
 import type { Matrix } from '../services/trust'
@@ -8,18 +8,32 @@ import { btn, h2, muted, panel, small } from './ui'
 
 type State = 'idle' | 'loading' | 'ready' | 'error'
 
-// Pide una sola vez las matrices (σ, error, máscara) y las comparte con las herramientas.
-export default function UncertaintyTools({ input, metrics }: { input: ImageRequest; metrics: Metrics }) {
+interface Props {
+  input: ImageRequest
+  metrics: Metrics
+  hasGroundTruth: boolean
+}
+
+// Las matrices se solicitan al activar el análisis y se comparten entre las herramientas.
+export default function UncertaintyTools({ input, metrics, hasGroundTruth }: Props) {
   const [state, setState] = useState<State>('idle')
   const [matrix, setMatrix] = useState<Matrix | null>(null)
+  const pending = useRef<AbortController | null>(null)
+
+  useEffect(() => () => pending.current?.abort(), [])
 
   async function load() {
+    pending.current?.abort()
+    const ctrl = new AbortController()
+    pending.current = ctrl
     setState('loading')
     try {
-      setMatrix(await api.predict({ ...input, format: 'matrix' }))
+      const result = await api.predict({ ...input, format: 'matrix' }, ctrl.signal)
+      if (ctrl.signal.aborted) return
+      setMatrix(result)
       setState('ready')
     } catch {
-      setState('error')
+      if (!ctrl.signal.aborted) setState('error')
     }
   }
 
@@ -27,7 +41,9 @@ export default function UncertaintyTools({ input, metrics }: { input: ImageReque
     return (
       <>
         <TrustFilter matrix={matrix} />
-        <ErrorDiagnostic matrix={matrix} metrics={metrics} />
+        {hasGroundTruth && matrix.has_ground_truth && matrix.abs_error_image && (
+          <ErrorDiagnostic matrix={matrix} metrics={metrics} />
+        )}
       </>
     )
   }
@@ -38,7 +54,8 @@ export default function UncertaintyTools({ input, metrics }: { input: ImageReque
         Análisis de incertidumbre
       </h2>
       <p className={`mb-3 ${muted} ${small}`}>
-        Filtro de confianza y diagnóstico error vs σ. Necesitan los valores de cada píxel, que se piden a la API al activarlos.
+        Identifica los huecos con mayor incertidumbre mediante un filtro ajustable.
+        {hasGroundTruth && ' Compara la incertidumbre estimada con el error observado.'}
       </p>
       {state === 'loading' ? (
         <p className={muted}>Calculando matrices…</p>

@@ -5,6 +5,21 @@ import type { Prediction, Scale } from './microrestore'
 
 export type Matrix = Prediction<number[][]>
 
+// Con format 'both' la respuesta trae los PNG y, aparte, las matrices normalizadas.
+export function matrixFrom(result: Prediction): Matrix | null {
+  const m = result.matrices
+  if (!m?.masked_image || !m.mean_image || !m.std_image || !m.mask_image) return null
+  return {
+    ...result,
+    format: 'matrix',
+    masked_image: m.masked_image,
+    mean_image: m.mean_image,
+    std_image: m.std_image,
+    mask_image: m.mask_image,
+    abs_error_image: m.abs_error_image,
+  }
+}
+
 export function toUnits(value: number, scale?: Scale): number {
   return scale ? scale.min + value * (scale.max - scale.min) : value
 }

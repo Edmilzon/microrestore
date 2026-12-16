@@ -36,7 +36,7 @@ test('API local, resultados, exportación, historial y borrado en cascada',async
   const r=await request('reconstruction',ids,201);
   assert.equal(r.metrics.missing,13056);
   assert.equal(r.metrics.hasReference,true);
-  assert.equal(r.metrics.calibrated,false);
+  assert.equal(typeof r.metrics.calibrated,'boolean');
   assert.ok(r.metrics.rmse>0);
   assert.deepEqual((await request('metrics?id='+r.id)),r.metrics);
   assert.equal((await request('history'))[0].id,r.id);

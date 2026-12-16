@@ -13,10 +13,15 @@ export function buildWarnings(r: Prediction): Warning[] {
   if (r.synthetic) {
     out.push({ level: 'info', text: 'La imagen es sintética (demostración). Los resultados no describen una muestra real.' })
   }
-  if (r.calibrated === false) {
+  if (r.calibrated) {
+    out.push({
+      level: 'info',
+      text: 'La incertidumbre se calibró con validación interna: se copió la forma de los huecos sobre datos medidos y se ajustó σ al error observado. Falta confirmarla con imágenes reales independientes.',
+    })
+  } else {
     out.push({
       level: 'warn',
-      text: 'La incertidumbre aún no está calibrada con datos reales. Úsala para comparar zonas dentro de una imagen, no como probabilidad exacta.',
+      text: 'La incertidumbre no está calibrada. Úsala para comparar zonas dentro de una imagen, no como probabilidad exacta.',
     })
   }
   if (r.missing_fraction > 0.4) {

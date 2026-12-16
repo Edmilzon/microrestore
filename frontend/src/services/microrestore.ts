@@ -47,6 +47,7 @@ export interface Catalog {
 
 export interface Metrics {
   rmse: number | null
+  rmse_normalized: number | null
   ssim: number | null
   nll: number | null
   coverage_1sigma: number | null
@@ -76,12 +77,12 @@ export type PredictionInput = (
   modality?: Modality
   has_ground_truth?: boolean
   ground_truth?: ImageInput
-  format?: 'matrix' | 'base64'
+  format?: 'matrix' | 'base64' | 'both'
   method?: 'local'
 }
 
 // Petición que devuelve imágenes PNG (por defecto).
-export type ImageRequest = PredictionInput & { format?: 'base64' }
+export type ImageRequest = PredictionInput & { format?: 'base64' | 'both' }
 
 export interface Prediction<T = string> {
   sample_id: string | null
@@ -97,19 +98,48 @@ export interface Prediction<T = string> {
   missing_fraction: number
   has_ground_truth: boolean
   calibrated: boolean
-  format: 'base64' | 'matrix'
+  format: 'base64' | 'matrix' | 'both'
   mime_type: 'image/png' | null
   masked_image: T
   mean_image: T
   std_image: T
   mask_image: T
   abs_error_image?: T
+  // Solo con format 'both': las mismas matrices normalizadas que devuelve format 'matrix'.
+  matrices?: Partial<Record<MapName, number[][]>>
+  calibration: Calibration | null
   min: number
   max: number
   scales: Partial<Record<MapName, Scale>>
   metrics: Metrics
   calibration_curve: CurvePoint[]
   sigma_floor: number | null
+}
+
+export interface Calibration {
+  method: string
+  factor: number
+  samples: number
+  trials: number
+  applied: boolean
+}
+
+export interface CaseItem extends Prediction<string> {
+  rank: number
+}
+
+export interface CasesResponse {
+  order: 'worst' | 'best'
+  total: number
+  mask_params: MaskParams
+  cases: CaseItem[]
+}
+
+export interface CasesQuery {
+  order?: 'worst' | 'best'
+  limit?: number
+  modality?: Modality
+  mask_type?: Exclude<MaskType, 'custom'>
 }
 
 export interface Summary {
@@ -133,6 +163,7 @@ export interface Benchmark extends Summary {
   sample_count: number
   case_count: number
   groups: BenchmarkGroup[]
+  cases?: Array<{ sample_id: string; modality: Modality; mask_type: Exclude<MaskType, 'custom'>; metrics: Metrics }>
   aggregation: Record<string, string>
 }
 
@@ -148,6 +179,7 @@ export class ApiError extends Error {
 export interface MicroRestore {
   samples(signal?: AbortSignal): Promise<Catalog>
   benchmark(signal?: AbortSignal): Promise<Benchmark>
+  cases(query?: CasesQuery, signal?: AbortSignal): Promise<CasesResponse>
   predict(input: PredictionInput & { format: 'matrix' }, signal?: AbortSignal): Promise<Prediction<number[][]>>
   predict(input: ImageRequest, signal?: AbortSignal): Promise<Prediction<string>>
 }
@@ -194,6 +226,12 @@ export function createMicroRestore(baseUrl = 'http://127.0.0.1:3000'): MicroRest
   return {
     samples: (signal) => request<Catalog>('samples', null, signal),
     benchmark: (signal) => request<Benchmark>('benchmark', null, signal),
+    cases: (query = {}, signal) => {
+      const params = new URLSearchParams()
+      for (const [key, value] of Object.entries(query)) if (value !== undefined) params.set(key, String(value))
+      const qs = params.toString()
+      return request<CasesResponse>(qs ? `cases?${qs}` : 'cases', null, signal)
+    },
     predict: predict as MicroRestore['predict'],
   }
 }

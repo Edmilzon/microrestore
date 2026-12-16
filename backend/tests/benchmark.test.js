@@ -8,7 +8,7 @@ import { hide } from '../algorithms/preprocessing.js';
 import { reconstruct } from '../algorithms/inpainting.js';
 import { diagnostics } from '../algorithms/diagnostics.js';
 
-const names = ['rmse','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr'];
+const names = ['rmse','rmse_normalized','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr'];
 const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-10 * Math.max(1,Math.abs(b)), a + ' ≠ ' + b);
 
 test('Al promediar por caso conserva los ceros, omite nulos y registra las cantidades válidas', () => {

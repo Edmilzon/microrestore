@@ -4,6 +4,7 @@ import { focusRing } from './ui'
 const LINKS: Array<{ id: View; label: string }> = [
   { id: 'viewer', label: 'Reconstrucción' },
   { id: 'benchmark', label: 'Benchmark' },
+  { id: 'gallery', label: 'Galería' },
 ]
 
 interface Props {

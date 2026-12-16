@@ -20,7 +20,7 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] Documentación base creada (`AGENTS.md`, `README.md`).
 - [x] Fases de desarrollo y MVP definidos.
 - [x] Análisis operativo del equipo revisado y documentado (con ajustes de realismo).
-- [x] **Backend v1.1.0 entregado** en `backend/` (Juan Diego Romero): Node.js, 53 tests pasando.
+- [x] **Backend v1.1.0 entregado** en `backend/` (Juan Diego Romero): Node.js, 59 tests pasando tras las ampliaciones.
 - [x] **Contrato API congelado** para el frontend: `GET /api/samples`, `POST /api/predict`, `GET /api/benchmark` (ver sección "Contrato API").
 - [x] Cliente JS + tipos TS + respuestas mock disponibles en `backend/examples/frontend/`.
 - [x] Baseline de reconstrucción con mean + std (interpolación clásica, sin red neuronal).
@@ -30,14 +30,16 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] **Fase 2 del frontend completa:** filtro de confianza, diagnóstico error vs σ y zoom/pan sincronizado entre los 5 mapas (con cruz de píxel compartida).
 - [x] **Rediseño visual** oscuro con navbar, hero animado y paleta violeta/cian/naranja (frío = media reconstruida, cálido = incertidumbre), sin efectos neón.
 - [x] Frontend verificado contra el backend local (cliente real, las 6 máscaras, errores y CORS). Falta probarlo contra Vercel.
-- [ ] Pasar al backend la lista `frontend/apis_faltantes.md` (datos oficiales, calibración, URL de Vercel, galería de fallos).
-- [ ] Incorporar las **122 imágenes oficiales** del desafío (hoy solo hay 10 sintéticas).
+- [x] **APIs pendientes implementadas en el backend:** calibración de σ (`calibrated: true`, método `geometry-holdout`), `format: "both"`, `metrics.rmse_normalized`, `modality` en subidas y `GET /api/cases` (59 tests pasando).
+- [x] **Galería de aciertos y fallos** (pestaña "Galería"), subida con modalidad y máscara propia, y una sola llamada a `/api/predict` (`format: "both"`) en el frontend.
+- [ ] Incorporar las **122 imágenes oficiales** del desafío (hoy solo hay 10 sintéticas). Bloqueado: el repo oficial respondió 404; hay que pedirlas a los organizadores. Con ellas: `npm run catalog -- <carpeta>` y `npm run benchmark`.
 - [ ] Usar las máscaras del protocolo oficial (las actuales son una aproximación propia).
-- [ ] Calibrar la std con datos reales (hoy la API responde `calibrated: false`).
+- [ ] Validar la calibración de σ con datos reales (hoy solo con las 10 sintéticas).
+- [ ] Pasar la URL de Vercel y configurar `ALLOWED_ORIGIN`; restaurar `backend/API.md` y `DEPLOY.md` (borrados en el último pull) o quitar sus referencias.
 - [ ] (Opcional) Modelo ML (U-Net + MC Dropout / ensembles) para comparar con el baseline.
 - [ ] Actualizar `README.md` raíz con el stack y contrato reales.
 
-**En qué estamos trabajando ahora:** **Fases 1 y 2 del frontend cerradas.** Lo que sigue depende del backend (122 imágenes oficiales, calibración de σ, URL de Vercel) y de la Fase 3 (galería éxito vs fallo). Lo que el frontend no puede resolver solo se anota en `frontend/apis_faltantes.md`. Pendiente: revisión visual en navegador por el equipo (lo construido se verificó con typecheck, lint, build y render, no en pantalla).
+**En qué estamos trabajando ahora:** **Fases 1, 2 y 3 del frontend cerradas** (incluida la galería). Lo que queda no depende del código: conseguir las 122 imágenes oficiales (repo oficial 404), URL de Vercel y `ALLOWED_ORIGIN`, y el reporte/demo (Fase 4). Lo que el frontend no puede resolver solo se anota en `frontend/apis_faltantes.md`. Pendiente: revisión visual en navegador por el equipo (lo construido se verificó con typecheck, lint, build, render SSR y pruebas contra el backend local, no en pantalla).
 
 ## Estructura del repositorio
 
@@ -75,12 +77,12 @@ microrestore/
     ├── data-public/       # Catálogo (index.json), 10 muestras .npy y benchmark.json
     ├── database/          # schema.sql (4 tablas) y seed.sql
     ├── scripts/           # demo, demo:front, lote, catalog, benchmark, init-db, token
-    ├── tests/             # node:test (53 tests)
+    ├── tests/             # node:test (59 tests)
     ├── examples/          # Ejemplos de salida, Postman y kit del frontend (examples/frontend/)
     ├── server.js          # Servidor local (solo 127.0.0.1 / localhost)
     ├── README.md          # Guía del backend
-    ├── API.md             # Todas las rutas y campos
-    └── DEPLOY.md          # Neon + Gemini + Vercel
+    ├── API.md             # (borrado en el último pull; pendiente restaurar)
+    └── DEPLOY.md          # (borrado en el último pull; pendiente restaurar)
 ```
 
 ## División de trabajo
@@ -102,7 +104,9 @@ microrestore/
 - **Media:** combinación de cuatro estimadores clásicos: 55 % interpolación direccional (menor contraste / bordes), 25 % lineal en 4 ejes, 15 % promedio local cercano, 5 % promedio local amplio. Los píxeles observados conservan su valor exacto.
 - **Desviación (std):** dispersión entre los cuatro estimadores + penalización heurística por distancia al dato visible (escala 16 px, sin calibrar) + un mínimo por grupo obtenido ocultando ~10 % de los datos visibles (validación interna). En píxeles observados std = 0.
 - **Métricas** (solo en píxeles ocultos y cuando hay referencia): RMSE, SSIM (gaussiana 11×11, σ=1.5), NLL gaussiana, cobertura 1σ y 2σ, correlación de Pearson error-std. Sin referencia son `null` (no convertir a 0).
-- **Benchmark global actual (sintético, fracción 0.20, semilla 42):** RMSE 0.087, SSIM 0.73, NLL −1.51, cobertura 1σ 0.70, cobertura 2σ 0.93, corr. error-std 0.34.
+- **Calibración de σ (`algorithms/calibration.js`):** copia la forma real de la máscara, desplazada, sobre píxeles medidos (4 ensayos), reconstruye y compara |error|/σ; el factor sale de los cuantiles 68 % y 95 % (acotado a [0.5, 6], mínimo 400 muestras). Nunca lee los valores ocultos. Es una calibración interna conservadora, no validada con imágenes reales. Tiempo ≈ 200 ms por reconstrucción.
+- **`rmse_normalized`:** RMSE / rango de la referencia, comparable entre imágenes.
+- **Benchmark global actual (sintético, fracción 0.20, semilla 42, ya calibrado):** RMSE 0.087, SSIM 0.73, NLL −1.60, cobertura 1σ 0.71, cobertura 2σ 0.94 (0.935–0.951 en las 6 máscaras). `benchmark.json` incluye `cases` (60 casos por `rmse_normalized`).
 
 ### Comandos útiles (desde `backend/`)
 ```powershell
@@ -121,6 +125,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 | GET | `/api/samples` | Selector de imágenes: muestras agrupadas por modalidad, con miniatura PNG 72×72 (data URL) |
 | POST | `/api/predict` | Visor: reconstrucción + incertidumbre + métricas + curva de calibración. No guarda historial |
 | GET | `/api/benchmark` | Dashboard: 30 grupos (modalidad × máscara), métricas agregadas y curva global de 13 puntos |
+| GET | `/api/cases` | Galería: `?order=worst\|best&limit=1..6&modality=&mask_type=`; casos completos (PNG + métricas) tomados de `benchmark.json` y recalculados |
 | GET | `/api/health` | Estado del servicio (comprueba Neon; puede avisar aunque las 3 rutas funcionen) |
 
 **Identificadores:**
@@ -137,7 +142,8 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 ```
 - Alternativa: `image` (PNG/TIFF/NPY 256×256 monocanal, máx. 3 MiB) en vez de `sample_id`.
 - `mask_type: "custom"` + archivo `mask` (0 = observado, 1/blanco = faltante). Con imagen propia y máscara propia no hay referencia → métricas `null`, salvo `has_ground_truth: true` o `ground_truth`.
-- `format: "matrix"` devuelve matrices 256×256 normalizadas a [0,1] en vez de PNG base64.
+- `format: "matrix"` devuelve matrices 256×256 normalizadas a [0,1] en vez de PNG base64. `format: "both"` devuelve los PNG **y** `matrices` (≈1.9 MB; el frontend lo usa siempre, una sola llamada).
+- Con imagen subida se puede enviar `modality` y se devuelve en la respuesta. La respuesta incluye `calibrated` (true con el método local) y `calibration` (factor y método).
 
 **Response (resumen):**
 ```json
@@ -165,7 +171,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 
 **Integración frontend:**
 - El cliente y sus tipos viven en `frontend/src/services/microrestore.ts` (copia adaptada del kit del backend; lanza `ApiError` con `status`). `services/api.ts` crea el cliente con `VITE_API_URL`.
-- Para las herramientas de incertidumbre se hace una segunda llamada a `POST /api/predict` con `format: "matrix"` (mismos parámetros y semilla), porque ese formato no devuelve PNG. Propuesta de `format: "both"` en `apis_faltantes.md`.
+- Las herramientas de incertidumbre (filtro de confianza, diagnóstico error vs σ) usan `result.matrices` de la misma respuesta (`format: "both"`); no hay segunda llamada.
 - `createMicroRestore(baseUrl)` expone `samples()`, `predict(input)`, `benchmark()`; `pngSrc()` agrega el prefijo `data:image/png;base64,`.
 - Sin mocks: para desarrollar hay que levantar el backend (`npm start` en `backend/`). Los JSON de `backend/examples/frontend/respuestas/` solo sirven como referencia del formato.
 - Ocultar el panel de error si `abs_error_image` no viene. Multiplicar coberturas × 100 para porcentajes. Los colores de `std_image` son relativos a cada mapa: mostrar `scales` como leyenda y no comparar colores entre mapas.
@@ -224,7 +230,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 - [ ] Inferencia masiva 122×6 y export (mean, std, CSV/JSON) con `npm run lote`.
 - [ ] Documentar modos de fallo con ejemplos.
 - [x] Front: vista benchmark global (modalidad × máscara) desde `/api/benchmark`.
-- [ ] Front: galería éxito vs fallo (resultados precalculados).
+- [x] Front: galería éxito vs fallo (`Gallery.tsx`, usa `GET /api/cases`, con botón "Abrir en el visor").
 **Gate:** benchmark completo y exportable para demo/reporte.
 
 ### Fase 4 — Reporte, pulido y demo
@@ -297,10 +303,9 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 
 ## Próximos pasos sugeridos
 
-1. Backend: atender `frontend/apis_faltantes.md` (122 imágenes oficiales, máscaras oficiales, calibración de σ, URL de Vercel y `ALLOWED_ORIGIN`; opcional `format: "both"` y `rmse_normalized`).
+1. Backend/equipo: conseguir las 122 imágenes oficiales y las máscaras oficiales, regenerar catálogo y benchmark, validar la calibración de σ con ellas, pasar la URL de Vercel y configurar `ALLOWED_ORIGIN` (ver `frontend/apis_faltantes.md`).
 2. Equipo: revisar la interfaz en el navegador (diseño, zoom/pan, filtro de confianza) y reportar ajustes.
 3. Probar frontend contra el dominio de Vercel.
-4. Frontend Fase 3: galería éxito vs fallo (necesita ruta nueva o llamadas a `/api/predict` por caso).
 5. Regenerar catálogo y benchmark con las imágenes oficiales y revisar los avisos de calibración.
 6. Fase 4: reporte corto, demo de 3 minutos y video de respaldo.
 
@@ -309,5 +314,5 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 - Repo del desafío: https://github.com/KalininGroup/Mic-hackathon-2025/tree/main/Projects/1.27-trust-the-fill
 - Organización: https://github.com/KalininGroup/Mic-hackathon-2025
 - Contacto desafío: Aditya Raghavan (araghav@vols.utk.edu)
-- Docs internas: `backend/README.md`, `backend/API.md`, `backend/DEPLOY.md`, `backend/examples/frontend/README.md`
+- Docs internas: `backend/README.md`, `backend/examples/frontend/README.md`
 - U-Net paper: https://arxiv.org/abs/1505.04597

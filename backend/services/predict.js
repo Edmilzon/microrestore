@@ -1,7 +1,7 @@
 import {loadSample,MODALITIES} from './catalog.js';
 import {proposeFill,modelName} from './geminiService.js';
 import {buildMask} from '../algorithms/parametricMask.js';
-import {reconstruct} from '../algorithms/inpainting.js';
+import {reconstructCalibrated} from '../algorithms/inpainting.js';
 import {diagnostics} from '../algorithms/diagnostics.js';
 import {hide,limits} from '../algorithms/preprocessing.js';
 import {parseMatrix} from '../utils/predictBody.js';
@@ -48,7 +48,7 @@ function normalized(array,lo,hi) {
 export async function predict(body) {
   const method=body.method ?? 'local', format=body.format ?? 'base64';
   requireValue(method==='local'||method==='hybrid','Selecciona local o hybrid.');
-  requireValue(format==='base64'||format==='matrix','Selecciona base64 o matrix.');
+  requireValue(['base64','matrix','both'].includes(format),'Selecciona base64, matrix o both.');
   requireValue(method!=='hybrid'||body.consent===true,'Para compartir la entrada enmascarada con Google, confirma consent=true.');
   const {pixels,info}=await source(body);
   const {type,mask,missing,params}=await stencil(body);
@@ -64,7 +64,8 @@ export async function predict(body) {
   }
   // El algoritmo y Gemini nunca reciben los valores ocultos, ni siquiera al normalizar.
   const prior=method==='hybrid'?await proposeFill(incomplete,mask):null;
-  const {mean,sigma}=reconstruct(incomplete,mask,{prior});
+  // Solo el método local se calibra: la sugerencia de Gemini cambia la distribución del error.
+  const {mean,sigma,calibration}=reconstructCalibrated(incomplete,mask,{prior,calibrate:method==='local'});
   const {metrics,calibration_curve,sigma_floor}=diagnostics(reference,mean,sigma,mask);
   const range=limits(reference??incomplete);
   const maps={masked_image:[incomplete,range],mean_image:[mean,range],
@@ -77,12 +78,15 @@ export async function predict(body) {
     sample_id:info.id, modality:info.modality, synthetic:info.synthetic,
     method, gemini_model:method==='hybrid'?modelName():null, width:256,height:256,
     mask_type:type, mask_params:params, missing, missing_fraction:missing/mask.length,
-    has_ground_truth:!!reference, calibrated:false,
-    format, mime_type:format==='base64'?'image/png':null,
+    has_ground_truth:!!reference, calibrated:!!calibration?.applied, calibration,
+    format, mime_type:format==='matrix'?null:'image/png',
     min:range[0], max:range[1], scales:{}, metrics, calibration_curve, sigma_floor
   };
+  // format=both devuelve los PNG y, aparte, las matrices normalizadas con las mismas escalas.
+  if(format==='both') output.matrices={};
   for(const [name,[a,[min,max]]] of Object.entries(maps)) {
     output.scales[name]={min,max};
+    if(format==='both') output.matrices[name]=normalized(a,min,max);
     output[name]=format==='matrix'?normalized(a,min,max):
       (await renderPng(a,{range:[min,max],mask:name==='mask_image',heat:name==='std_image'||name==='abs_error_image'})).toString('base64');
   }

@@ -3,6 +3,6 @@ export type Source =
   | { kind: 'sample'; id: string; name: string }
   | { kind: 'file'; file: File; name: string }
 
-export type View = 'viewer' | 'benchmark'
+export type View = 'viewer' | 'benchmark' | 'gallery'
 export type Status = 'idle' | 'loading' | 'success' | 'error'
 export type LoadState = 'loading' | 'ready' | 'error'

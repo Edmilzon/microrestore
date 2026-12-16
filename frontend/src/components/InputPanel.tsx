@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { Catalog } from '../services/microrestore'
+import type { Catalog, Modality } from '../services/microrestore'
 import type { LoadState, Source } from '../services/types'
 import { MODALITY_LABELS, MASK_LABELS, MASK_HINTS, MASK_TYPES, type RealMaskType } from '../services/labels'
 import { btnPrimary, control, field, fieldLabel, focusRing, h2, linkBtn, muted, panel, small } from './ui'
@@ -18,6 +18,12 @@ interface Props {
   onRun: () => void
   running: boolean
   onRetryCatalog: () => void
+  modality: Modality | ''
+  onModality: (m: Modality | '') => void
+  useOwnMask: boolean
+  onUseOwnMask: (v: boolean) => void
+  ownMask: File | null
+  onOwnMask: (f: File | null) => void
 }
 
 export default function InputPanel({
@@ -34,6 +40,12 @@ export default function InputPanel({
   onRun,
   running,
   onRetryCatalog,
+  modality,
+  onModality,
+  useOwnMask,
+  onUseOwnMask,
+  ownMask,
+  onOwnMask,
 }: Props) {
   const groups = catalog ? Object.entries(catalog.samples).filter(([, list]) => list.length) : []
   const [picked, setPicked] = useState<string | null>(null)
@@ -42,6 +54,7 @@ export default function InputPanel({
     source.kind === 'sample' ? groups.find(([, list]) => list.some((s) => s.id === source.id))?.[0] : undefined
   const active = picked ?? selectedModality ?? groups[0]?.[0]
   const samples = groups.find(([m]) => m === active)?.[1] ?? []
+  const ownMaskMode = source.kind === 'file' && useOwnMask
 
   return (
     <section className={panel} aria-labelledby="input-title">
@@ -128,55 +141,97 @@ export default function InputPanel({
         {source.kind === 'file' && <p className={small}>Archivo: {source.name}</p>}
       </div>
 
-      <div className={field}>
-        <label className={fieldLabel} htmlFor="mask-type">
-          Tipo de dato faltante
-        </label>
-        <select id="mask-type" className={control} value={maskType} onChange={(e) => onMaskType(e.target.value as RealMaskType)}>
-          {MASK_TYPES.map((t) => (
-            <option key={t} value={t}>
-              {MASK_LABELS[t]}
-            </option>
-          ))}
-        </select>
-        <p className={`${muted} ${small}`}>{MASK_HINTS[maskType]}</p>
-      </div>
-
-      <div className="mb-4 grid grid-cols-[1fr_6.5rem] gap-3">
-        <div className="flex flex-col gap-1.5">
-          <label className={fieldLabel} htmlFor="percentage">
-            Faltante: <strong className="font-mono text-signal">{percentage} %</strong>
+      {source.kind === 'file' && (
+        <div className={field}>
+          <label className={fieldLabel} htmlFor="modality">
+            Modalidad de la imagen
           </label>
-          <input
-            id="percentage"
-            type="range"
-            min="1"
-            max="75"
-            value={percentage}
-            className={`my-2 accent-signal ${focusRing}`}
-            onChange={(e) => onPercentage(Number(e.target.value))}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label className={fieldLabel} htmlFor="seed">
-            Semilla
+          <select id="modality" className={control} value={modality} onChange={(e) => onModality(e.target.value as Modality | '')}>
+            <option value="">Sin especificar</option>
+            {Object.entries(MODALITY_LABELS).map(([id, label]) => (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <label className={`mt-1 flex items-start gap-2 ${small}`}>
+            <input
+              type="checkbox"
+              checked={useOwnMask}
+              className={`mt-0.5 accent-signal ${focusRing}`}
+              onChange={(e) => onUseOwnMask(e.target.checked)}
+            />
+            <span>Mi imagen ya tiene huecos y subo su máscara</span>
           </label>
-          <input
-            id="seed"
-            type="number"
-            min="0"
-            max="4294967295"
-            value={seed}
-            className={`${control} font-mono`}
-            onChange={(e) => onSeed(Math.max(0, Math.min(4294967295, Math.trunc(Number(e.target.value) || 0))))}
-          />
+          {useOwnMask && (
+            <>
+              <input
+                type="file"
+                aria-label="Máscara de la imagen"
+                accept=".png,.tif,.tiff,.npy"
+                className={`${control} text-sm file:mr-3 file:rounded file:border-0 file:bg-ink-700 file:px-2.5 file:py-1 file:text-ink-100`}
+                onChange={(e) => onOwnMask(e.target.files?.[0] ?? null)}
+              />
+              <p className={`${muted} ${small}`}>Mismo tamaño que la imagen. Negro = medido, blanco = faltante. Sin original completa no hay error real.</p>
+            </>
+          )}
         </div>
-      </div>
+      )}
 
-      <button type="button" className={btnPrimary} onClick={onRun} disabled={running || source.kind === 'none'}>
+      {!ownMaskMode && (
+        <>
+        <div className={field}>
+          <label className={fieldLabel} htmlFor="mask-type">
+            Tipo de dato faltante
+          </label>
+          <select id="mask-type" className={control} value={maskType} onChange={(e) => onMaskType(e.target.value as RealMaskType)}>
+            {MASK_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {MASK_LABELS[t]}
+              </option>
+            ))}
+          </select>
+          <p className={`${muted} ${small}`}>{MASK_HINTS[maskType]}</p>
+        </div>
+
+        <div className="mb-4 grid grid-cols-[1fr_6.5rem] gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label className={fieldLabel} htmlFor="percentage">
+              Faltante: <strong className="font-mono text-signal">{percentage} %</strong>
+            </label>
+            <input
+              id="percentage"
+              type="range"
+              min="1"
+              max="75"
+              value={percentage}
+              className={`my-2 accent-signal ${focusRing}`}
+              onChange={(e) => onPercentage(Number(e.target.value))}
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className={fieldLabel} htmlFor="seed">
+              Semilla
+            </label>
+            <input
+              id="seed"
+              type="number"
+              min="0"
+              max="4294967295"
+              value={seed}
+              className={`${control} font-mono`}
+              onChange={(e) => onSeed(Math.max(0, Math.min(4294967295, Math.trunc(Number(e.target.value) || 0))))}
+            />
+          </div>
+        </div>
+        </>
+      )}
+
+      <button type="button" className={btnPrimary} onClick={onRun} disabled={running || source.kind === 'none' || (ownMaskMode && !ownMask)}>
         {running ? 'Reconstruyendo…' : 'Reconstruir'}
       </button>
       {source.kind === 'none' && <p className={`mt-2 ${muted} ${small}`}>Elige una muestra o sube una imagen.</p>}
+      {ownMaskMode && !ownMask && <p className={`mt-2 ${muted} ${small}`}>Sube también la máscara.</p>}
     </section>
   )
 }

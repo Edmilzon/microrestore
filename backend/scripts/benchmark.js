@@ -6,7 +6,7 @@ import { hide } from '../algorithms/preprocessing.js';
 import { reconstruct } from '../algorithms/inpainting.js';
 import { diagnostics } from '../algorithms/diagnostics.js';
 
-const names = ['rmse', 'ssim', 'nll', 'coverage_1sigma', 'coverage_2sigma', 'error_std_corr'];
+const names = ['rmse', 'rmse_normalized', 'ssim', 'nll', 'coverage_1sigma', 'coverage_2sigma', 'error_std_corr'];
 const fraction = 0.2, seed = 42;
 
 function average(values) {
@@ -40,7 +40,7 @@ export function aggregateCases(cases) {
 async function calculate() {
   const { samples, total, synthetic } = catalog();
   const masks = TYPES.map(type => ({ type, mask: generateMask(type, fraction, seed) }));
-  const ids = new Set(), all = [], groups = [];
+  const ids = new Set(), all = [], groups = [], perCase = [];
   for (const [modality, entries] of Object.entries(samples)) {
     if (!entries.length) continue;
     const cases = new Map(TYPES.map(type => [type, []]));
@@ -57,6 +57,7 @@ async function calculate() {
         const result = diagnostics(pixels, mean, sigma, mask);
         cases.get(type).push(result);
         all.push(result);
+        perCase.push({ sample_id: id, modality, mask_type: type, metrics: result.metrics });
       }
     }
     for (const { type, mask } of masks) {
@@ -70,10 +71,12 @@ async function calculate() {
   return {
     method: 'local', synthetic, generated_at: new Date().toISOString(),
     mask_params: { fraction, seed }, sample_count: ids.size, case_count: all.length,
-    ...aggregateCases(all), groups,
+    ...aggregateCases(all), groups, cases: perCase,
     aggregation: {
       unit: 'Cada caso corresponde a una imagen y una máscara. Las métricas se calculan en las posiciones ocultas.',
       mean: 'Cada caso válido pesa lo mismo, sin ponderar por número de píxeles. Se omiten los valores nulos. valid_counts indica cuántos casos aportan a cada métrica.',
+      sigma: 'La desviación se calibra con validación interna (método geometry-holdout): se copia la forma de la máscara sobre píxeles medidos, se compara el error con σ y se escala σ para que cubra el 68 % a 1σ y el 95 % a 2σ. Es una calibración interna, no sustituye la verificación con imágenes reales independientes.',
+      cases: 'cases lista cada caso (imagen y máscara) con sus métricas, para elegir ejemplos de éxito y de fallo.',
       calibration: 'Las coberturas son fracciones entre 0 y 1. Cada punto promedia la cobertura observada por caso para el mismo múltiplo de la desviación estándar. La cobertura esperada supone errores normales centrados.',
       limits: synthetic
         ? 'Las muestras son sintéticas y están normalizadas de 0 a 1. Los resultados solo describen esta demostración.'

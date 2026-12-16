@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import type { Catalog, Modality, Sample } from '../services/microrestore'
 import type { InputMode, Source } from '../services/types'
 import { MODALITY_LABELS, MASK_LABELS, MASK_HINTS, MASK_TYPES, type RealMaskType } from '../services/labels'
@@ -199,6 +199,10 @@ export default function InputPanel({
   const maskTooLarge = file && ownMask && file.size + ownMask.size > MAX_BYTES
   const id = file?.name.toLowerCase().match(/^(.+)(?:\.png|__(?:mask|masked)\.npy)$/)?.[1]
   const suggested = id && catalog ? Object.values(catalog.samples).flat().find((s) => s.id === id) : null
+  // Vista previa: el navegador solo dibuja PNG, JPEG y WebP (no TIFF ni NPY).
+  const previewable = !!file && file.size > 0 && /\.(png|jpe?g|webp)$/i.test(file.name)
+  const previewUrl = useMemo(() => (file && previewable ? URL.createObjectURL(file) : null), [file, previewable])
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl) }, [previewUrl])
   const disabled = running || checking || source.kind === 'none' || !!invalidSize || (maskEnabled && (!ownMask?.size || !!maskTooLarge))
 
   const tab = (on: boolean) =>
@@ -249,21 +253,42 @@ export default function InputPanel({
         )
       ) : (
         <div className="flex flex-col gap-2.5">
-          <label className="text-sm font-medium text-ink-100" htmlFor="upload">
-            {tr('Imagen', 'Image')}
+          <label
+            htmlFor="upload"
+            className={`group relative flex min-h-36 cursor-pointer flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-dashed bg-ink-950/60 p-3 text-center transition-colors hover:border-signal focus-within:border-signal ${
+              invalidSize ? 'border-heat-600' : previewUrl ? 'border-ink-600' : 'border-ink-500'
+            }`}
+          >
+            <input
+              id="upload"
+              type="file"
+              required
+              accept=".png,.jpg,.jpeg,.tif,.tiff,.webp,.npy"
+              aria-label={tr('Imagen', 'Image')}
+              aria-describedby="file-help"
+              aria-invalid={!!invalidSize}
+              className="sr-only"
+              onChange={(e) => {
+                const picked = e.target.files?.[0]
+                onSource(picked ? { kind: 'file', file: picked, name: picked.name } : { kind: 'none' })
+              }}
+            />
+            {previewUrl ? (
+              <>
+                <img src={previewUrl} alt={tr('Vista previa de tu imagen', 'Preview of your image')} className="max-h-56 w-full rounded-md object-contain [image-rendering:pixelated]" />
+                <span className="w-full truncate font-mono text-[0.7rem] text-ink-300">{file?.name} · {tr('clic para cambiar', 'click to change')}</span>
+              </>
+            ) : (
+              <>
+                <span className="text-sm font-medium text-ink-100">{file ? file.name : tr('Seleccionar imagen', 'Select an image')}<span className="text-heat-500" aria-hidden="true"> *</span></span>
+                <span className="text-xs text-ink-400">
+                  {file && !invalidSize
+                    ? tr('Sin vista previa para este formato; se reconstruirá igual.', 'No preview for this format; it will be reconstructed all the same.')
+                    : tr('Haz clic para elegir un archivo', 'Click to choose a file')}
+                </span>
+              </>
+            )}
           </label>
-          <input
-            id="upload"
-            type="file"
-            accept=".png,.jpg,.jpeg,.tif,.tiff,.webp,.npy"
-            aria-describedby="file-help"
-            aria-invalid={!!invalidSize}
-            className={fileInput}
-            onChange={(e) => {
-              const picked = e.target.files?.[0]
-              onSource(picked ? { kind: 'file', file: picked, name: picked.name } : { kind: 'none' })
-            }}
-          />
           <p id="file-help" className="text-[0.72rem] text-ink-400">
             {tr('PNG, JPEG, TIFF, WebP o NPY, máx. 3 MiB. Un NPY con NaN se reconstruye en sus huecos.', 'PNG, JPEG, TIFF, WebP or NPY, max 3 MiB. An NPY with NaN is reconstructed in its gaps.')}
           </p>
@@ -292,7 +317,9 @@ export default function InputPanel({
           )}
 
           {file && (
-            <>
+            <details className="rounded-lg border border-ink-700 bg-ink-950/50 px-3 py-2" open={maskEnabled}>
+              <summary className={`cursor-pointer text-sm text-ink-200 ${focusRing}`}>{tr('Opciones avanzadas', 'Advanced options')}</summary>
+              <div className="mt-2.5 flex flex-col gap-2.5">
               <select
                 aria-label={tr('Modalidad de la imagen', 'Image modality')}
                 className={`${control} text-sm`}
@@ -315,7 +342,8 @@ export default function InputPanel({
                 />
                 <span>{tr('Ya tiene huecos: subo su máscara', 'It already has gaps: I upload its mask')}</span>
               </label>
-            </>
+              </div>
+            </details>
           )}
           {maskEnabled && (
             <>
@@ -348,34 +376,37 @@ export default function InputPanel({
 
       {mode === 'file' && !maskEnabled && (
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-ink-100">{tr('Huecos simulados', 'Simulated gaps')}</span>
-          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={tr('Tipo de dato faltante', 'Missing-data type')}>
-            {MASK_TYPES.map((t) => {
-              const on = t === maskType
-              return (
-                <button
-                  key={t}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  title={MASK_HINTS[t]}
-                  onClick={() => onMaskType(t)}
-                  className={`flex cursor-pointer flex-col items-center gap-1 rounded-md border px-1 py-2 text-center text-[0.68rem] leading-tight transition-colors ${focusRing} ${
-                    on ? 'border-signal bg-signal/10 text-signal' : 'border-ink-700 text-ink-300 hover:border-ink-500 hover:text-ink-100'
-                  }`}
-                >
-                  <MaskIcon type={t} />
-                  {MASK_LABELS[t]}
-                </button>
-              )
-            })}
-          </div>
-          <p className="text-[0.72rem] text-ink-400">{MASK_HINTS[maskType]}</p>
-
-          <div className="mt-1 grid grid-cols-[1fr_5.5rem] items-end gap-3">
+          <details className="rounded-lg border border-ink-700 bg-ink-950/50 px-3 py-2">
+            <summary className={`cursor-pointer text-sm text-ink-200 ${focusRing}`}>
+              {tr('Defecto de la imagen', 'Image defect')}
+            </summary>
+            <div className="mt-2.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={tr('Tipo de defecto', 'Defect type')}>
+              {MASK_TYPES.map((t) => {
+                const on = t === maskType
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    title={MASK_HINTS[t]}
+                    onClick={() => onMaskType(t)}
+                    className={`flex cursor-pointer flex-col items-center gap-1 rounded-md border px-1 py-2 text-center text-[0.68rem] leading-tight transition-colors ${focusRing} ${
+                      on ? 'border-signal bg-signal/10 text-signal' : 'border-ink-700 text-ink-300 hover:border-ink-500 hover:text-ink-100'
+                    }`}
+                  >
+                    <MaskIcon type={t} />
+                    {MASK_LABELS[t]}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mt-2 text-[0.72rem] text-ink-400">{MASK_HINTS[maskType]}</p>
+          </details>
+          <div className="grid grid-cols-[1fr_5.5rem] items-end gap-3">
             <label className="flex flex-col gap-1 text-sm font-medium text-ink-100" htmlFor="percentage">
               <span>
-                {tr('Faltante', 'Missing')} <strong className="font-mono text-signal">{percentage} %</strong>
+                {tr('Faltante', 'Missing')}<span className="text-heat-500" aria-hidden="true"> *</span> <strong className="font-mono text-signal">{percentage} %</strong>
               </span>
               <input
                 id="percentage"
@@ -388,9 +419,13 @@ export default function InputPanel({
               />
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium text-ink-100" htmlFor="seed">
-              {tr('Semilla', 'Seed')}
+              <span>
+                {tr('Semilla', 'Seed')}
+                <span className="text-heat-500" aria-hidden="true"> *</span>
+              </span>
               <input
                 id="seed"
+                required
                 type="number"
                 min="0"
                 step="1"

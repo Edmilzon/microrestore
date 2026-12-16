@@ -34,6 +34,18 @@ export function buildWarnings(r: Prediction): Warning[] {
   } else if (s && (s.kind === 'fourier' || s.kind === 'blend')) {
     out.push({ level: 'info', text: tr(`La imagen tiene estructura periódica: el relleno usa la red detectada en Fourier (peso ${Math.round((s.fourier_weight ?? 0) * 100)} %) además de la interpolación local.`, `The image has a periodic structure: the fill uses the lattice detected with Fourier (weight ${Math.round((s.fourier_weight ?? 0) * 100)} %) in addition to local interpolation.`) })
   }
+  const rel = r.reliability;
+  if (rel && rel.status !== 'ok') {
+    const pct = (x: number) => (x * 100).toFixed(0)
+    const bad = rel.fractions.unreliable, mid = rel.fractions.caution
+    out.push({
+      level: rel.status === 'unreliable' ? 'danger' : 'warn',
+      text: tr(
+        `Zonas no fiables: el ${pct(bad)} % de los huecos tiene σ ≥ ${pct(rel.thresholds.unreliable)} % del rango (error esperado ≈ ${pct(rel.expected_error.unreliable)} % del rango) y otro ${pct(mid)} % exige cautela. Trata esas zonas como hipótesis, no como medida.`,
+        `Unreliable areas: ${pct(bad)} % of the gaps have σ ≥ ${pct(rel.thresholds.unreliable)} % of the range (expected error ≈ ${pct(rel.expected_error.unreliable)} % of the range) and another ${pct(mid)} % calls for caution. Treat those areas as hypotheses, not measurements.`,
+      ),
+    })
+  }
   if (r.missing_fraction > 0.4) {
     out.push({
       level: 'danger',

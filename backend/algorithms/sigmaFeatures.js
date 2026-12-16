@@ -2,7 +2,7 @@
 // las mediciones visibles: nunca los valores ocultos.
 import { SIDE, SIZE } from './masks.js';
 
-export const FEATURES = ['bias', 'log_sigma', 'log_dist', 'log_hole', 'log_grad', 'log_texture', 'log_disagree'];
+export const FEATURES = ['bias', 'log_sigma', 'log_dist', 'log_hole', 'log_grad', 'log_texture', 'log_disagree', 'log_texture3', 'deviation', 'context', 'level'];
 
 // Distancia euclídea aproximada (chamfer 3-4) al dato visible más cercano, en píxeles.
 export function distanceToObserved(mask) {
@@ -45,7 +45,7 @@ export function holeSizes(mask) {
 }
 
 // Desviación típica de las mediciones visibles en una ventana (2r+1)² alrededor de cada píxel.
-function localTexture(pixels, mask, r = 7) {
+function localStats(pixels, mask, r = 7) {
   const sum = new Float64Array((SIDE + 1) ** 2), sq = new Float64Array(sum.length), cnt = new Float64Array(sum.length);
   const S = SIDE + 1;
   for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) {
@@ -58,14 +58,17 @@ function localTexture(pixels, mask, r = 7) {
     const x0 = Math.max(0, x - r), x1 = Math.min(SIDE, x + r + 1), y0 = Math.max(0, y - r), y1 = Math.min(SIDE, y + r + 1);
     return t[y1 * S + x1] - t[y0 * S + x1] - t[y1 * S + x0] + t[y0 * S + x0];
   };
-  const out = new Float64Array(SIZE);
+  const std = new Float64Array(SIZE), avg = new Float64Array(SIZE), frac = new Float64Array(SIZE);
+  const area = (2 * r + 1) ** 2;
   for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) {
-    const n = box(cnt, x, y);
+    const i = y * SIDE + x, n = box(cnt, x, y);
+    frac[i] = n / area;
     if (n < 4) continue;
     const m = box(sum, x, y) / n;
-    out[y * SIDE + x] = Math.sqrt(Math.max(0, box(sq, x, y) / n - m * m));
+    avg[i] = m;
+    std[i] = Math.sqrt(Math.max(0, box(sq, x, y) / n - m * m));
   }
-  return out;
+  return { std, avg, frac };
 }
 
 // Módulo del gradiente de Sobel de la media reconstruida.
@@ -89,7 +92,9 @@ export function sigmaFeatures(pixels, mask, mean, sigma, alt = null) {
   let lo = Infinity, hi = -Infinity;
   for (let i = 0; i < SIZE; i++) if (!mask[i]) { lo = Math.min(lo, pixels[i]); hi = Math.max(hi, pixels[i]); }
   const range = hi - lo || 1;
-  const dist = distanceToObserved(mask), hole = holeSizes(mask), tex = localTexture(pixels, mask), grad = gradient(mean);
+  const dist = distanceToObserved(mask), hole = holeSizes(mask), grad = gradient(mean);
+  const wide = localStats(pixels, mask, 7), fine = localStats(pixels, mask, 3), context = localStats(pixels, mask, 15);
+  const tex = wide.std;
   const eps = 1e-3;
   return {
     range,
@@ -101,7 +106,11 @@ export function sigmaFeatures(pixels, mask, mean, sigma, alt = null) {
         Math.log(1 + hole[i]),
         Math.log(grad[i] / range + eps),
         Math.log(tex[i] / range + eps),
-        alt ? Math.log(Math.abs(mean[i] - alt[i]) / range + eps) : Math.log(eps)
+        alt ? Math.log(Math.abs(mean[i] - alt[i]) / range + eps) : Math.log(eps),
+        Math.log(fine.std[i] / range + eps),
+        Math.abs(mean[i] - wide.avg[i]) / range,
+        context.frac[i],
+        (mean[i] - lo) / range
       ];
     },
     dist

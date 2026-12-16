@@ -1,6 +1,9 @@
 import { SIDE, SIZE } from './masks.js';
 import { reconstructRaw } from './inpainting.js';
 import { biharmonicFill } from './biharmonic.js';
+import { readFileSync } from 'node:fs';
+import { sigmaFeatures, FEATURES } from './sigmaFeatures.js';
+import { applySigmaModel } from './sigmaModel.js';
 import { calibrationFactor } from './calibration.js';
 
 /**
@@ -455,6 +458,7 @@ function reconstructHoles(pixels, mask) {
   }
   return {
     ...out,
+    alt: base.mean,
     calibration: { factor: factor ?? 1, samples: ratios.length, trials: records.length, applied: !!factor, method: 'geometry-holdout' },
     strategy: { kind: w === 0 ? 'local' : w === 1 ? 'fourier' : 'blend', fourier_weight: w, fourier_stage: bestS, biharmonic_weight: beta }
   };
@@ -462,14 +466,33 @@ function reconstructHoles(pixels, mask) {
 
 // ------------------------------------------------------------------ entrada
 
+// Modelo de σ entrenado con validación en las 122 imágenes (scripts/fit-sigma.js). Opcional.
+let sigmaModel;
+function loadSigmaModel() {
+  if (sigmaModel === undefined) {
+    try {
+      const m = JSON.parse(readFileSync(new URL('../reto-127/sigma-model.json', import.meta.url), 'utf8'));
+      sigmaModel = m.features?.join() === FEATURES.join() ? m : null;
+    } catch { sigmaModel = null; }
+  }
+  return sigmaModel;
+}
+
 /**
  * Reconstrucción v2. Mismo contrato que reconstructCalibrated() más `strategy`.
  * pixels: Float64Array 256×256 (valores en huecos ignorados); mask: 1 = falta.
+ * Con { sigmaModel: false } devuelve la σ previa al modelo (para entrenarlo) y `alt`.
  */
-export function reconstructStructured(pixels, mask) {
+export function reconstructStructured(pixels, mask, { sigmaModel: useModel = true, modality = null } = {}) {
   const { range } = stats(pixels, mask);
   if (!(range > 0)) return { ...reconstructRaw(pixels, mask), calibration: null, strategy: { kind: 'flat' } };
   const cut = detectCutoff(mask);
-  if (cut) return reconstructCutoff(pixels, mask, cut);
-  return reconstructHoles(pixels, mask);
+  const result = cut ? reconstructCutoff(pixels, mask, cut) : reconstructHoles(pixels, mask);
+  const alt = result.alt ?? reconstructRaw(pixels, mask).mean;
+  const model = useModel ? loadSigmaModel() : null;
+  if (!model) return { ...result, alt };
+  const features = sigmaFeatures(pixels, mask, result.mean, result.sigma, alt);
+  const sigma = applySigmaModel(model, features, mask, result.sigma, modality);
+  return { ...result, alt, sigma, sigma_before_model: result.sigma,
+    calibration: { factor: model.scale, samples: model.trained_on.pixels, trials: model.trained_on.runs, applied: true, method: 'sigma-model' } };
 }

@@ -6,13 +6,14 @@ import { sigmaFeatures } from '../algorithms/sigmaFeatures.js';
 import { nearest, linear, biharmonic } from './baselines.js';
 import { makeTask, OFFICIAL_FRACTIONS } from './protocol.js';
 import { scoreRun, LEVELS, DIST_BINS } from './metrics.js';
+import { physicalMetrics } from './physics.js';
 
 const METHODS = {
   nearest: (p, m) => nearest(p, m),
   linear: (p, m) => linear(p, m),
   biharmonic: (p, m) => biharmonic(p, m),
   local: (p, m) => reconstructCalibrated(p, m),
-  structured: (p, m) => reconstructStructured(p, m)
+  structured: (p, m) => reconstructStructured(p, m, { sigmaModel: false })
 };
 
 // Muestra estable de píxeles para ajustar la incertidumbre (máx. `limit` por tarea).
@@ -40,11 +41,12 @@ parentPort.on('message', async ({ id, type, methods, pixelLimit }) => {
       const out = METHODS[name](input, task.combined);
       means[name] = out;
       record.methods[name] = { ...scoreRun(sample.pixels, out, task.held, task.known, range), ms: Date.now() - t,
-        ...(out.strategy ? { strategy: out.strategy.kind } : {}) };
+        ...(out.strategy ? { strategy: out.strategy.kind } : {}),
+        physics: physicalMetrics(sample.info.modality, sample.pixels, out.mean, task.held, task.known) };
     }
     if (pixelLimit && means.structured) {
       const { mean, sigma } = means.structured;
-      const alt = means.biharmonic?.mean ?? means.local?.mean ?? null;
+      const alt = means.structured.alt ?? null;
       const f = sigmaFeatures(input, task.combined, mean, sigma, alt);
       const rows = subsample(task.held, pixelLimit, id.length + type.length);
       record.pixels = rows.map(i => ({ x: f.vector(i).map(v => +v.toFixed(5)), e: +(Math.abs(sample.pixels[i] - mean[i]) / range).toFixed(7), s: +(sigma[i] / range).toFixed(7) }));

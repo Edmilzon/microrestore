@@ -1,6 +1,6 @@
 // Informe de validación: node scripts/validate-report.js [dir]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { table, riskCoverage, distanceCoverage } from '../validation/aggregate.js';
+import { table, riskCoverage, distanceCoverage, summarize } from '../validation/aggregate.js';
 import { TYPES } from '../validation/protocol.js';
 
 const dir = process.argv[2] ?? 'outputs/validation';
@@ -40,5 +40,17 @@ for (const m of methods.filter(m => records.some(r => r.methods[m]?.coverage))) 
 if (records.some(r => r.dist90)) {
   log('\n## Cobertura 90 % según la distancia al dato observado (structured)\n');
   for (const b of distanceCoverage(records)) log(`- ${b.from}–${b.to ?? '∞'} px: ${b.coverage90?.toFixed(3)} (${b.pixels} píxeles)`);
+}
+if (records.some(r => Object.values(r.methods).some(x => x.physics))) {
+  log('\n## Métricas físicas en la región oculta (1 = igual que la referencia)\n');
+  log('| método | modalidad | gradiente | rugosidad | bordes | picos Fourier (recuperados) | intensidad de picos |');
+  log('|---|---|---|---|---|---|---|');
+  for (const m of methods.filter(m => records.some(r => r.methods[m]?.physics))) {
+    for (const mod of modalities) {
+      const rows = records.filter(r => r.modality === mod && r.methods[m]?.physics);
+      const g = k => summarize(rows, r => r.methods[m].physics[k]);
+      log(`| ${m} | ${mod} | ${f(g('gradient_ratio'), 2)} | ${f(g('roughness_ratio'), 2)} | ${f(g('edge_preservation'), 2)} | ${mod === 'haadf_stem' ? f(g('fourier_peak_recovery'), 2) : '—'} | ${mod === 'haadf_stem' ? f(g('fourier_peak_intensity'), 2) : '—'} |`);
+    }
+  }
 }
 writeFileSync(`${dir}/report.md`, out.join('\n') + '\n');

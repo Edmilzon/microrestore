@@ -91,6 +91,15 @@ export type PredictionInput = (
 // Petición que devuelve imágenes PNG (por defecto).
 export type ImageRequest = PredictionInput & { format?: 'base64' | 'both' }
 
+// Resumen de regiones fiables según σ relativa al rango de las mediciones (ver backend/algorithms/reliability.js).
+export interface Reliability {
+  status: 'ok' | 'caution' | 'unreliable'
+  fractions: { reliable: number; caution: number; unreliable: number }
+  thresholds: { caution: number; unreliable: number }
+  expected_error: { reliable: number; caution: number; unreliable: number }
+  hidden: number
+}
+
 export interface Prediction<T = string> {
   sample_id: string | null
   mask_kind?: MaskKind
@@ -119,6 +128,7 @@ export interface Prediction<T = string> {
   calibration: Calibration | null
   // Solo con method 'structured': qué estrategia eligió la validación interna.
   strategy?: Strategy | null
+  reliability?: Reliability
   min: number
   max: number
   scales: Partial<Record<MapName, Scale>>
@@ -196,6 +206,58 @@ export interface Benchmark extends Summary {
   aggregation: Record<string, string>
   // Resultados de las 122 imágenes oficiales puntuadas por el servidor del reto (null si no hay).
   official?: Official | null
+  // Validación con las seis formas de pérdida y su incertidumbre fuera de muestra (null si no hay).
+  masked_validation?: MaskedValidation | null
+}
+
+export interface Stat {
+  value: number
+  lo: number
+  hi: number
+}
+
+export interface UncertaintyStats {
+  corr: Stat | null
+  crps: Stat | null
+  nll: Stat | null
+  calib_error: Stat | null
+  cov50: Stat | null
+  cov80: Stat | null
+  cov90: Stat | null
+  cov95: Stat | null
+  sharpness: Stat | null
+  images: number
+}
+
+export interface PhysicsStats {
+  gradient_ratio: Stat | null
+  roughness_ratio: Stat | null
+  edge_preservation: Stat | null
+  fourier_peak_recovery?: Stat | null
+  fourier_peak_intensity?: Stat | null
+}
+
+export interface MaskedValidation {
+  protocol: { runs: number; images: number; masks: string[]; fractions: Record<string, number>; folds: number; description: string; leakage: string; limitation: string }
+  methods: string[]
+  nrmse: {
+    global: Record<string, Stat | null>
+    by_modality: Record<string, Record<string, Stat | null>>
+    by_mask: Record<string, Record<string, Stat | null>>
+  }
+  physics: Record<string, Record<string, PhysicsStats>>
+  uncertainty: {
+    variants: Record<
+      string,
+      {
+        global: UncertaintyStats
+        risk_coverage: Array<{ coverage: number; nrmse: number }>
+        by_modality: Record<string, UncertaintyStats>
+        by_mask: Record<string, UncertaintyStats>
+      }
+    >
+  }
+  reliability: { thresholds: { caution: number; unreliable: number }; expected_error: { reliable: number; caution: number; unreliable: number } }
 }
 
 export type OfficialMetric = 'nrmse' | 'nmae' | 'psnr' | 'ssim' | 'pearson' | 'crps' | 'calib_error' | 'coverage_90' | 'unc_err_corr'

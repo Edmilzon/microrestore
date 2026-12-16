@@ -35,7 +35,8 @@ export function linear(pixels, mask) {
   const range = hi - lo || 1;
   for (let i = 0; i < SIZE; i++) if (!mask[i]) values[i] = (values[i] - lo) / range;
   const interpolate = makeInterpolator(values, mask);
-  const out = Float64Array.from(values, (v, i) => lo + range * v);
+  // Las mediciones se copian tal cual; la normalización solo se usa para interpolar.
+  const out = Float64Array.from(pixels, (v, i) => (mask[i] ? 0 : v));
   for (let i = 0; i < SIZE; i++) if (mask[i]) out[i] = lo + range * interpolate(i).linear;
   return { mean: out, sigma: null };
 }

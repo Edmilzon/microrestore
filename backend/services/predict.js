@@ -4,6 +4,7 @@ import {buildMask} from '../algorithms/parametricMask.js';
 import {reconstructCalibrated} from '../algorithms/inpainting.js';
 import {reconstructStructured} from '../algorithms/structure.js';
 import {diagnostics} from '../algorithms/diagnostics.js';
+import {assessReliability} from '../algorithms/reliability.js';
 import {hide,limits} from '../algorithms/preprocessing.js';
 import {parseMatrix} from '../utils/predictBody.js';
 import {requireValue} from '../utils/errorHandler.js';
@@ -83,12 +84,14 @@ export async function predict(body) {
   // Solo el método local se calibra: la sugerencia de Gemini cambia la distribución del error.
   // structured: extrapolación AR/2D para escaneos detenidos y relleno Fourier para redes (ver structure.js).
   const {mean,sigma,calibration,strategy=null}=method==='structured'
-    ?reconstructStructured(incomplete,mask)
+    ?reconstructStructured(incomplete,mask,{modality:info.modality})
     :reconstructCalibrated(incomplete,mask,{prior,calibrate:method==='local'});
   const {metrics,calibration_curve,sigma_floor}=diagnostics(reference,mean,sigma,mask);
   const range=limits(reference??incomplete);
+  const visible=incomplete.filter(Number.isFinite);
+  const {levels,summary:reliability}=assessReliability(sigma,mask,Math.max(...visible)-Math.min(...visible));
   const maps={masked_image:[incomplete,range],mean_image:[mean,range],
-    std_image:[sigma,[0,limits(sigma)[1]]],mask_image:[mask,[0,1]]};
+    std_image:[sigma,[0,limits(sigma)[1]]],mask_image:[mask,[0,1]],reliability_image:[levels,[0,3]]};
   if (reference) {
     const error=reference.map((x,i)=>mask[i]?Math.abs(x-mean[i]):0);
     maps.abs_error_image=[error,[0,limits(error)[1]]];
@@ -98,7 +101,7 @@ export async function predict(body) {
     ...(official ? {collection:'official',dataset:info.dataset,mask_kind:info.mask_kind} : {}),
     method, gemini_model:method==='hybrid'?modelName():null, width:256,height:256,
     mask_type:type, mask_params:params, missing, missing_fraction:missing/mask.length,
-    has_ground_truth:!!reference, calibrated:!!calibration?.applied, calibration, strategy,
+    has_ground_truth:!!reference, calibrated:!!calibration?.applied, calibration, strategy, reliability,
     format, mime_type:format==='matrix'?null:'image/png',
     min:range[0], max:range[1], scales:{}, metrics, calibration_curve, sigma_floor
   };

@@ -1,5 +1,6 @@
 import { SIDE, SIZE } from './masks.js';
 import { reconstructRaw } from './inpainting.js';
+import { biharmonicFill } from './biharmonic.js';
 import { calibrationFactor } from './calibration.js';
 
 /**
@@ -23,7 +24,9 @@ export const STRUCTURE = Object.freeze({
   arOrders: [2, 4, 8, 16, 32, 48],
   fourierIterations: 48,
   holdoutTrials: 2,
-  weights: [0, 0.25, 0.5, 0.75, 1]
+  weights: [0, 0.25, 0.5, 0.75, 1],
+  // Peso del relleno biarmónico frente a la interpolación local (se elige por validación interna).
+  biharmonic: [0, 0.5, 1]
 });
 
 // ------------------------------------------------------------------ utilidades
@@ -386,7 +389,10 @@ function holdoutMasks(mask, trials) {
       const j = ((Math.floor(i / SIDE) + dy + SIDE) % SIDE) * SIDE + ((i % SIDE) + dx + SIDE) % SIDE;
       if (!mask[j] && !temp[j]) { temp[j] = 1; held.push(j); }
     }
-    if (held.length >= 150) result.push({ temp, held });
+    // Debe quedar contexto visible suficiente para reconstruir el ensayo.
+    let visible = 0;
+    for (let i = 0; i < SIZE; i++) visible += temp[i] ? 0 : 1;
+    if (held.length >= 150 && visible >= 1000) result.push({ temp, held });
   }
   return result;
 }
@@ -399,42 +405,47 @@ function reconstructHoles(pixels, mask) {
     if (cal.applied) for (let i = 0; i < SIZE; i++) if (mask[i]) base.sigma[i] *= cal.factor;
     return { ...base, calibration: cal, strategy: { kind: 'local' } };
   }
-  // Para cada ensayo: local + etapas de Fourier; acumula error cuadrático por (etapa, peso).
-  const W = STRUCTURE.weights;
+  // Para cada ensayo: local, biarmónico y etapas de Fourier; acumula el error cuadrático
+  // por (peso biarmónico, etapa, peso Fourier).
+  const W = STRUCTURE.weights, B = STRUCTURE.biharmonic;
   let score = null, records = [];
   for (const { temp, held } of trials) {
     const local = reconstructRaw(pixels, temp);
+    const bih = biharmonicFill(pixels, temp);
     const stages = fourierFill(pixels, temp, local.mean);
-    if (!score) score = stages.map(() => new Float64Array(W.length));
-    stages.forEach((f, s) => {
+    if (!score) score = B.map(() => stages.map(() => new Float64Array(W.length)));
+    B.forEach((beta, q) => stages.forEach((f, s) => {
       for (const j of held) {
-        const truth = pixels[j];
-        W.forEach((w, k) => { const e = truth - (w * f[j] + (1 - w) * local.mean[j]); score[s][k] += e * e; });
+        const truth = pixels[j], base = (1 - beta) * local.mean[j] + beta * bih[j];
+        W.forEach((w, k) => { const e = truth - (w * f[j] + (1 - w) * base); score[q][s][k] += e * e; });
       }
-    });
-    records.push({ held, local, stages });
+    }));
+    records.push({ held, local, bih, stages });
   }
-  let bestS = 0, bestK = 0;
-  score.forEach((row, s) => row.forEach((v, k) => { if (v < score[bestS][bestK]) { bestS = s; bestK = k; } }));
-  const w = W[bestK];
+  let bestQ = 0, bestS = 0, bestK = 0;
+  score.forEach((grid, q) => grid.forEach((row, s) => row.forEach((v, k) => { if (v < score[bestQ][bestS][bestK]) { bestQ = q; bestS = s; bestK = k; } })));
+  const w = W[bestK], beta = B[bestQ];
 
   // σ: dispersión local + desacuerdo entre local y Fourier; escala calibrada con los mismos ensayos.
-  const combine = (local, f) => {
+  const combine = (local, bih, f) => {
     const mean = new Float64Array(SIZE), sigma = new Float64Array(SIZE);
     for (let i = 0; i < SIZE; i++) {
-      mean[i] = w * f[i] + (1 - w) * local.mean[i];
-      const d = w > 0 && w < 1 ? f[i] - local.mean[i] : 0;
-      sigma[i] = Math.sqrt(local.sigma[i] ** 2 + (w * (1 - w) * 2 * d) ** 2);
+      const base = (1 - beta) * local.mean[i] + beta * bih[i];
+      mean[i] = w * f[i] + (1 - w) * base;
+      const d = w > 0 && w < 1 ? f[i] - base : 0;
+      // El desacuerdo entre local y biarmónico también cuenta como incertidumbre.
+      const g = beta > 0 && beta < 1 ? bih[i] - local.mean[i] : 0;
+      sigma[i] = Math.sqrt(local.sigma[i] ** 2 + (w * (1 - w) * 2 * d) ** 2 + (beta * (1 - beta) * 2 * g) ** 2);
     }
     return { mean, sigma };
   };
   const ratios = [];
-  for (const { held, local, stages } of records) {
-    const { mean, sigma } = combine(local, stages[bestS]);
+  for (const { held, local, bih, stages } of records) {
+    const { mean, sigma } = combine(local, bih, stages[bestS]);
     for (const j of held) if (sigma[j] > 1e-12) ratios.push(Math.abs(pixels[j] - mean[j]) / sigma[j]);
   }
   const fourier = w > 0 ? fourierFill(pixels, mask, base.mean)[bestS] : base.mean;
-  const out = combine(base, fourier);
+  const out = combine(base, beta > 0 ? biharmonicFill(pixels, mask) : base.mean, fourier);
   const factor = factorFrom(ratios, [0.5, 6]);
   const { lo, hi } = stats(pixels, mask);
   for (let i = 0; i < SIZE; i++) {
@@ -445,7 +456,7 @@ function reconstructHoles(pixels, mask) {
   return {
     ...out,
     calibration: { factor: factor ?? 1, samples: ratios.length, trials: records.length, applied: !!factor, method: 'geometry-holdout' },
-    strategy: { kind: w === 0 ? 'local' : w === 1 ? 'fourier' : 'blend', fourier_weight: w, fourier_stage: bestS }
+    strategy: { kind: w === 0 ? 'local' : w === 1 ? 'fourier' : 'blend', fourier_weight: w, fourier_stage: bestS, biharmonic_weight: beta }
   };
 }
 

@@ -4,6 +4,7 @@ import { pngSrc } from '../services/api'
 import { RESET_VIEW, zoomAt, type MapView, type Point } from '../services/view'
 import ZoomViewport, { type Tone } from './ZoomViewport'
 import { MASK_LABELS, MODALITY_LABELS, formatMetric, type RealMaskType } from '../services/labels'
+import { tr } from '../services/i18n'
 import { focusRing } from './ui'
 
 function fmt(v: number): string {
@@ -53,8 +54,8 @@ function MapPanel({ title, caption, src, scale, legend, name, tone, width, view,
             className={`absolute top-2 right-2 rounded-md bg-ink-950/85 px-1.5 py-0.5 font-mono text-[0.65rem] text-ink-200 hover:text-signal ${focusRing}`}
             href={src}
             download={`${name}.png`}
-            aria-label={`Descargar ${title} en PNG`}
-            title="Descargar PNG"
+            aria-label={tr(`Descargar ${title} en PNG`, `Download ${title} as PNG`)}
+            title={tr('Descargar PNG', 'Download PNG')}
           >
             PNG ↓
           </a>
@@ -76,11 +77,11 @@ function MapPanel({ title, caption, src, scale, legend, name, tone, width, view,
 }
 
 const STRATEGY: Record<string, string> = {
-  local: 'Interpolación local',
-  fourier: 'Relleno Fourier',
-  blend: 'Local + Fourier',
-  cutoff: 'Extrapolación del barrido',
-  flat: 'Imagen plana',
+  get local() { return tr('Interpolación local', 'Local interpolation') },
+  get fourier() { return tr('Relleno Fourier', 'Fourier fill') },
+  get blend() { return tr('Local + Fourier', 'Local + Fourier') },
+  get cutoff() { return tr('Extrapolación del barrido', 'Scan extrapolation') },
+  get flat() { return tr('Imagen plana', 'Flat image') },
 }
 
 function Chip({ label, value, tone = 'text-ink-50' }: { label: string; value: string; tone?: string }) {
@@ -95,24 +96,24 @@ function Chip({ label, value, tone = 'text-ink-50' }: { label: string; value: st
 // Resumen del caso en una sola franja, encima de los mapas.
 function Summary({ result }: { result: Prediction }) {
   const m = result.metrics
-  const strategy = STRATEGY[result.strategy?.kind ?? ''] ?? (result.method === 'local' ? 'Interpolación local' : result.method)
+  const strategy = STRATEGY[result.strategy?.kind ?? ''] ?? (result.method === 'local' ? tr('Interpolación local', 'Local interpolation') : result.method)
   return (
-    <dl className="m-0 flex flex-wrap items-center gap-1.5" aria-label="Resumen del resultado">
-      <Chip label="Modalidad" value={MODALITY_LABELS[result.modality ?? ''] ?? 'Sin especificar'} />
+    <dl className="m-0 flex flex-wrap items-center gap-1.5" aria-label={tr('Resumen del resultado', 'Result summary')}>
+      <Chip label={tr('Modalidad', 'Modality')} value={MODALITY_LABELS[result.modality ?? ''] ?? tr('Sin especificar', 'Unspecified')} />
       <Chip
-        label="Máscara"
-        value={`${result.mask_type === 'custom' ? 'Propia' : MASK_LABELS[result.mask_type as RealMaskType]}${result.mask_kind ? ` (${result.mask_kind})` : ''}`}
+        label={tr('Máscara', 'Mask')}
+        value={`${result.mask_type === 'custom' ? tr('Propia', 'Custom') : MASK_LABELS[result.mask_type as RealMaskType]}${result.mask_kind ? ` (${result.mask_kind})` : ''}`}
       />
-      <Chip label="Faltante" value={`${(result.missing_fraction * 100).toFixed(1)} %`} />
-      <Chip label="Estrategia" value={strategy} tone="text-violet" />
-      {result.has_ground_truth && <Chip label="Error norm." value={formatMetric('rmse_normalized', m.rmse_normalized)} tone="text-signal" />}
-      {result.has_ground_truth && <Chip label="Cobertura 2σ" value={formatMetric('coverage_2sigma', m.coverage_2sigma)} tone="text-signal" />}
+      <Chip label={tr('Faltante', 'Missing')} value={`${(result.missing_fraction * 100).toFixed(1)} %`} />
+      <Chip label={tr('Estrategia', 'Strategy')} value={strategy} tone="text-violet" />
+      {result.has_ground_truth && <Chip label={tr('Error norm.', 'Norm. error')} value={formatMetric('rmse_normalized', m.rmse_normalized)} tone="text-signal" />}
+      {result.has_ground_truth && <Chip label={tr('Cobertura 2σ', '2σ coverage')} value={formatMetric('coverage_2sigma', m.coverage_2sigma)} tone="text-signal" />}
       <Chip
         label="σ"
-        value={result.calibrated ? 'calibrada' : 'sin calibrar'}
+        value={result.calibrated ? tr('calibrada', 'calibrated') : tr('sin calibrar', 'uncalibrated')}
         tone={result.calibrated ? 'text-signal' : 'text-heat-400'}
       />
-      {result.synthetic && <Chip label="Muestra" value="sintética" tone="text-ink-300" />}
+      {result.synthetic && <Chip label={tr('Muestra', 'Sample')} value={tr('sintética', 'synthetic')} tone="text-ink-300" />}
     </dl>
   )
 }
@@ -132,16 +133,16 @@ export default function ResultGrid({ result }: { result: Prediction }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Summary result={result} />
-        <div className="flex items-center gap-1.5" title="Ctrl + rueda: zoom · arrastrar: mover · doble clic: restablecer. Los mapas se mueven juntos.">
-          <button type="button" className={tool} onClick={() => setView((v) => zoomAt(v, v.k / 1.5, 0.5, 0.5))} aria-label="Alejar">
+        <div className="flex items-center gap-1.5" title={tr('Ctrl + rueda: zoom · arrastrar: mover · doble clic: restablecer. Los mapas se mueven juntos.', 'Ctrl + wheel: zoom · drag: pan · double-click: reset. The maps move together.')}>
+          <button type="button" className={tool} onClick={() => setView((v) => zoomAt(v, v.k / 1.5, 0.5, 0.5))} aria-label={tr('Alejar', 'Zoom out')}>
             −
           </button>
           <span className="w-12 text-center font-mono text-xs text-signal tabular-nums">×{view.k.toFixed(1)}</span>
-          <button type="button" className={tool} onClick={() => setView((v) => zoomAt(v, v.k * 1.5, 0.5, 0.5))} aria-label="Acercar">
+          <button type="button" className={tool} onClick={() => setView((v) => zoomAt(v, v.k * 1.5, 0.5, 0.5))} aria-label={tr('Acercar', 'Zoom in')}>
             +
           </button>
           <button type="button" className={`${tool} text-xs`} onClick={() => setView(RESET_VIEW)} disabled={view.k === 1}>
-            Restablecer
+            {tr('Restablecer', 'Reset')}
           </button>
           <span className="w-24 text-right font-mono text-[0.7rem] text-ink-300 tabular-nums" aria-live="off">
             {px ? `x ${px.x} · y ${px.y}` : 'x – · y –'}
@@ -150,13 +151,13 @@ export default function ResultGrid({ result }: { result: Prediction }) {
       </div>
 
       <div className="flex flex-wrap justify-center gap-x-4 gap-y-3">
-        <MapPanel {...sync} tone="neutral" title="Entrada con huecos" caption="Lo medido; los huecos en negro." src={pngSrc(result.masked_image)} name={`${base}-entrada`} />
-        <MapPanel {...sync} tone="cool" title="Reconstrucción (media)" caption="Valor más probable en cada píxel." src={pngSrc(result.mean_image)} name={`${base}-media`} />
+        <MapPanel {...sync} tone="neutral" title={tr('Entrada con huecos', 'Input with gaps')} caption={tr('Lo medido; los huecos en negro.', 'What was measured; gaps in black.')} src={pngSrc(result.masked_image)} name={`${base}-entrada`} />
+        <MapPanel {...sync} tone="cool" title={tr('Reconstrucción (media)', 'Reconstruction (mean)')} caption={tr('Valor más probable en cada píxel.', 'Most likely value at each pixel.')} src={pngSrc(result.mean_image)} name={`${base}-media`} />
         <MapPanel
           {...sync}
           tone="hot"
-          title="Incertidumbre (σ)"
-          caption="Claro = más incierto."
+          title={tr('Incertidumbre (σ)', 'Uncertainty (σ)')}
+          caption={tr('Claro = más incierto.', 'Bright = more uncertain.')}
           src={pngSrc(result.std_image)}
           scale={s.std_image}
           legend
@@ -166,15 +167,15 @@ export default function ResultGrid({ result }: { result: Prediction }) {
           <MapPanel
             {...sync}
             tone="hot"
-            title="Error absoluto"
-            caption="Diferencia con el original, solo en los huecos."
+            title={tr('Error absoluto', 'Absolute error')}
+            caption={tr('Diferencia con el original, solo en los huecos.', 'Difference from the original, gaps only.')}
             src={pngSrc(result.abs_error_image)}
             scale={s.abs_error_image}
             legend
             name={`${base}-error`}
           />
         )}
-        <MapPanel {...sync} tone="neutral" title="Máscara" caption="Blanco = dato faltante." src={pngSrc(result.mask_image)} name={`${base}-mascara`} />
+        <MapPanel {...sync} tone="neutral" title={tr('Máscara', 'Mask')} caption={tr('Blanco = dato faltante.', 'White = missing data.')} src={pngSrc(result.mask_image)} name={`${base}-mascara`} />
       </div>
     </div>
   )

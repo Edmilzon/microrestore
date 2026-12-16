@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { tr } from '../services/i18n'
 
 // Campo de píxeles que cuenta la idea del proyecto: hay zonas sin medir, se reconstruyen
 // (tono frío) y cada píxel recuperado lleva su incertidumbre (tono cálido, más fuerte cuanto
@@ -138,5 +139,5 @@ export default function FieldCanvas({ className = '' }: { className?: string }) 
     }
   }, [])
 
-  return <canvas ref={ref} role="img" aria-label="Animación: zonas sin medir que se reconstruyen y quedan marcadas con su incertidumbre" className={className} />
+  return <canvas ref={ref} role="img" aria-label={tr('Animación: zonas sin medir que se reconstruyen y quedan marcadas con su incertidumbre', 'Animation: unmeasured areas being reconstructed and marked with their uncertainty')} className={className} />
 }

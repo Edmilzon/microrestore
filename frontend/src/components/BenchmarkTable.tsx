@@ -2,6 +2,7 @@ import type { BenchmarkGroup, MetricKey } from '../services/microrestore'
 import { MODALITY_LABELS, MASK_LABELS, METRIC_INFO, formatMetric } from '../services/labels'
 import { badness, cellColor, groupBenchmark } from '../services/benchmark'
 import { focusRing, muted, small } from './ui'
+import { tr } from '../services/i18n'
 
 interface Props {
   groups: BenchmarkGroup[]
@@ -19,12 +20,12 @@ export default function BenchmarkTable({ groups, metric, selected, onSelect }: P
     <div className="overflow-x-auto">
       <table className="w-full border-collapse text-[0.85rem] tabular-nums">
         <caption className={`pb-2 text-left ${muted} ${small}`}>
-          {METRIC_INFO[metric].hint} Pulsa una celda para ver su curva de calibración.
+          {METRIC_INFO[metric].hint} {tr('Pulsa una celda para ver su curva de calibración.', 'Click a cell to see its calibration curve.')}
         </caption>
         <thead>
           <tr>
             <th scope="col" className={th}>
-              Modalidad
+              {tr('Modalidad', 'Modality')}
             </th>
             {maskTypes.map((t) => (
               <th key={t} scope="col" className={th}>
@@ -55,7 +56,7 @@ export default function BenchmarkTable({ groups, metric, selected, onSelect }: P
                           type="button"
                           aria-pressed={isSel}
                           onClick={() => onSelect(g)}
-                          title={`${g.count} imágenes`}
+                          title={tr(`${g.count} imágenes`, `${g.count} images`)}
                           className={`min-h-10 w-full cursor-pointer font-mono text-ink-50 ${focusRing} ${
                             isSel ? 'font-bold outline-2 -outline-offset-2 outline-signal' : 'hover:bg-white/5'
                           }`}

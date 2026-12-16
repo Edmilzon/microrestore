@@ -1,4 +1,5 @@
 import type { BenchmarkGroup, MetricKey, OfficialMethod, OfficialMetric, OfficialScores } from './microrestore'
+import { tr } from './i18n'
 
 // Ayudas para colorear el dashboard. t = 0 es "bueno" y t = 1 es "malo".
 const clamp = (x: number) => Math.max(0, Math.min(1, x))
@@ -36,21 +37,21 @@ export function groupBenchmark(groups: BenchmarkGroup[]) {
 // ---------------------------------------------------------------- resultados oficiales
 
 export const OFFICIAL_INFO: Record<OfficialMetric, { label: string; hint: string; better: 'low' | 'high' | 'target'; digits: number }> = {
-  nrmse: { label: 'NRMSE', hint: 'Error cuadrático medio / rango de la imagen', better: 'low', digits: 3 },
-  nmae: { label: 'NMAE', hint: 'Error absoluto medio / rango', better: 'low', digits: 3 },
-  psnr: { label: 'PSNR', hint: 'Relación señal-ruido de pico (dB)', better: 'high', digits: 1 },
-  ssim: { label: 'SSIM', hint: 'Similitud estructural en los huecos', better: 'high', digits: 3 },
-  pearson: { label: 'Pearson', hint: 'Correlación con los valores reales', better: 'high', digits: 3 },
-  crps: { label: 'CRPS', hint: 'Exactitud e incertidumbre en un número', better: 'low', digits: 4 },
-  calib_error: { label: 'Error de calibración', hint: 'Diferencia media entre cobertura real y anunciada (50/80/90/95 %)', better: 'low', digits: 3 },
-  coverage_90: { label: 'Cobertura 90 %', hint: 'Píxeles con el valor real dentro de ±1,645σ (ideal 0,90)', better: 'target', digits: 3 },
-  unc_err_corr: { label: 'Corr. σ–error', hint: '¿σ crece donde crece el error?', better: 'high', digits: 3 },
+  nrmse: { label: 'NRMSE', get hint() { return tr('Error cuadrático medio / rango de la imagen', 'Root-mean-square error / image range') }, better: 'low', digits: 3 },
+  nmae: { label: 'NMAE', get hint() { return tr('Error absoluto medio / rango', 'Mean absolute error / range') }, better: 'low', digits: 3 },
+  psnr: { label: 'PSNR', get hint() { return tr('Relación señal-ruido de pico (dB)', 'Peak signal-to-noise ratio (dB)') }, better: 'high', digits: 1 },
+  ssim: { label: 'SSIM', get hint() { return tr('Similitud estructural en los huecos', 'Structural similarity in the gaps') }, better: 'high', digits: 3 },
+  pearson: { label: 'Pearson', get hint() { return tr('Correlación con los valores reales', 'Correlation with the true values') }, better: 'high', digits: 3 },
+  crps: { label: 'CRPS', get hint() { return tr('Exactitud e incertidumbre en un número', 'Accuracy and uncertainty in one number') }, better: 'low', digits: 4 },
+  calib_error: { get label() { return tr('Error de calibración', 'Calibration error') }, get hint() { return tr('Diferencia media entre cobertura real y anunciada (50/80/90/95 %)', 'Mean gap between actual and nominal coverage (50/80/90/95 %)') }, better: 'low', digits: 3 },
+  coverage_90: { get label() { return tr('Cobertura 90 %', '90 % coverage') }, get hint() { return tr('Píxeles con el valor real dentro de ±1,645σ (ideal 0,90)', 'Pixels whose true value lies within ±1.645σ (ideal 0.90)') }, better: 'target', digits: 3 },
+  unc_err_corr: { get label() { return tr('Corr. σ–error', 'σ–error corr.') }, get hint() { return tr('¿σ crece donde crece el error?', 'Does σ grow where the error grows?') }, better: 'high', digits: 3 },
 }
 
 export const OFFICIAL_METHODS: Array<{ id: string; label: string; detail: string }> = [
-  { id: 'structured', label: 'v2 structured', detail: 'AR / Fourier + σ calibrada (final)' },
-  { id: 'calibrated', label: 'v1 calibrado', detail: 'Interpolación local + σ calibrada' },
-  { id: 'raw', label: 'v1 sin calibrar', detail: 'Interpolación local, σ bruta' },
+  { id: 'structured', label: 'v2 structured', get detail() { return tr('AR / Fourier + σ calibrada (final)', 'AR / Fourier + calibrated σ (final)') } },
+  { id: 'calibrated', get label() { return tr('v1 calibrado', 'v1 calibrated') }, get detail() { return tr('Interpolación local + σ calibrada', 'Local interpolation + calibrated σ') } },
+  { id: 'raw', get label() { return tr('v1 sin calibrar', 'v1 uncalibrated') }, get detail() { return tr('Interpolación local, σ bruta', 'Local interpolation, raw σ') } },
 ]
 
 export const OFFICIAL_DATASETS: Record<string, string> = {
@@ -62,16 +63,17 @@ export const OFFICIAL_DATASETS: Record<string, string> = {
 }
 
 export const OFFICIAL_MASKS: Record<string, string> = {
-  scan_lines: 'Líneas de barrido',
-  random_lines: 'Líneas aleatorias',
-  lakes: 'Región grande',
-  blobs: 'Huecos pequeños',
-  dropped_pixels: 'Píxeles perdidos',
-  cutoff: 'Barrido interrumpido',
+  get scan_lines() { return tr('Líneas de barrido', 'Scan lines') },
+  get random_lines() { return tr('Líneas aleatorias', 'Random lines') },
+  get lakes() { return tr('Región grande', 'Large region') },
+  get blobs() { return tr('Huecos pequeños', 'Small holes') },
+  get dropped_pixels() { return tr('Píxeles perdidos', 'Dropped pixels') },
+  get cutoff() { return tr('Barrido interrumpido', 'Early-stopped scan') },
 }
 
 export function formatOfficial(key: OfficialMetric, v: number | undefined): string {
-  return v == null || !Number.isFinite(v) ? '—' : v.toFixed(OFFICIAL_INFO[key].digits).replace('.', ',')
+  const text = v == null || !Number.isFinite(v) ? '—' : v.toFixed(OFFICIAL_INFO[key].digits)
+  return tr(text.replace('.', ','), text)
 }
 
 // t entre 0 (mejor de la columna) y 1 (peor), según la dirección de la métrica.

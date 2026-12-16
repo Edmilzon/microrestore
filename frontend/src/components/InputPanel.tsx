@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Catalog, Modality, Sample } from '../services/microrestore'
 import type { InputMode, Source } from '../services/types'
 import { MODALITY_LABELS, MASK_LABELS, MASK_HINTS, MASK_TYPES, type RealMaskType } from '../services/labels'
+import { tr } from '../services/i18n'
 import { btnPrimary, control, focusRing, linkBtn, muted, small } from './ui'
 
 interface Props {
@@ -29,8 +30,8 @@ interface Props {
 }
 
 const MODES: Array<{ id: InputMode; name: string }> = [
-  { id: 'official', name: 'Reto 1.27' },
-  { id: 'file', name: 'Mi imagen' },
+  { id: 'official', get name() { return tr('Reto 1.27', 'Challenge 1.27') } },
+  { id: 'file', get name() { return tr('Mi imagen', 'My image') } },
 ]
 
 const SHORT: Record<string, string> = {
@@ -85,7 +86,7 @@ function SamplePicker({ catalog, selected, pick }: { catalog: Catalog; selected:
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-5 gap-1" role="group" aria-label="Modalidad">
+      <div className="grid grid-cols-5 gap-1" role="group" aria-label={tr('Modalidad', 'Modality')}>
         {groups.map(([m, list]) => {
           const on = m === active
           return (
@@ -108,10 +109,10 @@ function SamplePicker({ catalog, selected, pick }: { catalog: Catalog; selected:
         })}
       </div>
 
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={`Muestras de ${MODALITY_LABELS[active] ?? active}`}>
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={tr(`Muestras de ${MODALITY_LABELS[active] ?? active}`, `${MODALITY_LABELS[active] ?? active} samples`)}>
         {samples.slice(start, end).map((s) => {
           const chosen = s.id === selected.id
-          const description = `${s.id} · ${MASK_LABELS[s.mask_type]} · ${(100 * s.missing_fraction).toFixed(1)} % faltante`
+          const description = `${s.id} · ${MASK_LABELS[s.mask_type]} · ${(100 * s.missing_fraction).toFixed(1)} % ${tr('faltante', 'missing')}`
           return (
             <button
               key={s.id}
@@ -142,13 +143,13 @@ function SamplePicker({ catalog, selected, pick }: { catalog: Catalog; selected:
       {samples.length > PAGE && (
         <div className="flex items-center justify-between gap-2">
           <button type="button" className={pageButton} disabled={!start} onClick={() => pick(samples[start - PAGE])}>
-            ← Anterior
+            {tr('← Anterior', '← Previous')}
           </button>
           <span aria-live="polite" className="font-mono text-[0.7rem] text-ink-300 tabular-nums">
-            {start + 1}–{end} de {samples.length}
+            {start + 1}–{end} {tr('de', 'of')} {samples.length}
           </span>
           <button type="button" className={pageButton} disabled={end >= samples.length} onClick={() => pick(samples[end])}>
-            Siguiente →
+            {tr('Siguiente →', 'Next →')}
           </button>
         </div>
       )}
@@ -158,7 +159,7 @@ function SamplePicker({ catalog, selected, pick }: { catalog: Catalog; selected:
           <MaskIcon type={selected.mask_type} />
         </span>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="text-[0.68rem] text-ink-400">Máscara oficial</p>
+          <p className="text-[0.68rem] text-ink-400">{tr('Máscara oficial', 'Official mask')}</p>
           <p className="truncate text-sm text-ink-50">
             {MASK_LABELS[selected.mask_type]} <span className="font-mono text-[0.7rem] text-ink-400">({selected.mask_kind})</span>
           </p>
@@ -209,14 +210,14 @@ export default function InputPanel({
     <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-white/10 bg-ink-900/80 p-4 lg:h-full lg:overflow-y-auto" aria-labelledby="input-title">
       <div className="flex items-center justify-between">
         <h2 id="input-title" className="font-display text-base font-semibold tracking-wide text-ink-50">
-          Datos de entrada
+          {tr('Datos de entrada', 'Input data')}
         </h2>
         <span className="font-mono text-[0.7rem] text-ink-400">
-          {mode === 'official' && catalog ? `${catalog.total} mediciones` : '256 × 256 · 1 canal'}
+          {mode === 'official' && catalog ? tr(`${catalog.total} mediciones`, `${catalog.total} measurements`) : tr('256 × 256 · 1 canal', '256 × 256 · 1 channel')}
         </span>
       </div>
 
-      <div className="flex gap-1 rounded-lg border border-ink-700 bg-ink-950/70 p-1" role="tablist" aria-label="Origen de la imagen">
+      <div className="flex gap-1 rounded-lg border border-ink-700 bg-ink-950/70 p-1" role="tablist" aria-label={tr('Origen de la imagen', 'Image source')}>
         {MODES.map((m) => (
           <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className={tab(mode === m.id)} onClick={() => onMode(m.id)}>
             {m.name}
@@ -229,27 +230,27 @@ export default function InputPanel({
           <p className="text-sm text-heat-600" role="alert">
             {catalogError}{' '}
             <button type="button" className={linkBtn} onClick={onRetryCatalog}>
-              Reintentar
+              {tr('Reintentar', 'Retry')}
             </button>
           </p>
         ) : catalog && source.kind === 'sample' ? (
           <>
             {recognizedName && (
               <p role="status" className={`rounded-lg bg-signal/10 p-2.5 wrap-anywhere text-signal ${small}`}>
-                Reconocimos la vista previa {recognizedName}. Usaremos las mediciones originales de {source.sample.id} con su máscara.
+                {tr(`Reconocimos la vista previa ${recognizedName}. Usaremos las mediciones originales de ${source.sample.id} con su máscara.`, `We recognised the preview ${recognizedName}. We will use the original measurements of ${source.sample.id} with its mask.`)}
               </p>
             )}
             <SamplePicker catalog={catalog} selected={source.sample} pick={(sample) => onSource({ kind: 'sample', sample })} />
           </>
         ) : (
           <p className={`${muted} ${small}`} role="status">
-            Cargando catálogo…
+            {tr('Cargando catálogo…', 'Loading catalog…')}
           </p>
         )
       ) : (
         <div className="flex flex-col gap-2.5">
           <label className="text-sm font-medium text-ink-100" htmlFor="upload">
-            Imagen
+            {tr('Imagen', 'Image')}
           </label>
           <input
             id="upload"
@@ -264,28 +265,28 @@ export default function InputPanel({
             }}
           />
           <p id="file-help" className="text-[0.72rem] text-ink-400">
-            PNG, JPEG, TIFF, WebP o NPY, máx. 3 MiB. Un NPY con NaN se reconstruye en sus huecos.
+            {tr('PNG, JPEG, TIFF, WebP o NPY, máx. 3 MiB. Un NPY con NaN se reconstruye en sus huecos.', 'PNG, JPEG, TIFF, WebP or NPY, max 3 MiB. An NPY with NaN is reconstructed in its gaps.')}
           </p>
           {invalidSize && (
             <p className={`text-heat-600 ${small}`} role="alert">
-              {file.size === 0 ? 'El archivo está vacío.' : 'Elige una imagen de hasta 3 MiB.'}
+              {file.size === 0 ? tr('El archivo está vacío.', 'The file is empty.') : tr('Elige una imagen de hasta 3 MiB.', 'Choose an image of up to 3 MiB.')}
             </p>
           )}
           {checking && (
             <p role="status" className={`text-signal ${small}`}>
-              Buscando esta vista en el catálogo…
+              {tr('Buscando esta vista en el catálogo…', 'Looking for this preview in the catalog…')}
             </p>
           )}
           {!checking && suggested && (
             <div role="status" className={`space-y-1.5 rounded-lg bg-ink-800 p-2.5 ${small}`}>
               <p>
-                El nombre coincide con una muestra del reto.{' '}
+                {tr('El nombre coincide con una muestra del reto.', 'The name matches a challenge sample.')}{' '}
                 {file?.name.toLowerCase().endsWith('.png')
-                  ? 'Si es su vista previa, al convertirla a gris los huecos azules se interpretarían como mediciones.'
-                  : 'Si pertenece al reto, puedes abrir la medición del catálogo con su máscara.'}
+                  ? tr('Si es su vista previa, al convertirla a gris los huecos azules se interpretarían como mediciones.', 'If this is its preview, converting it to grayscale would read the blue gaps as measurements.')
+                  : tr('Si pertenece al reto, puedes abrir la medición del catálogo con su máscara.', 'If it belongs to the challenge, you can open the catalog measurement with its mask.')}
               </p>
               <button type="button" className={`${linkBtn} text-left wrap-anywhere`} onClick={() => onSource({ kind: 'sample', sample: suggested })}>
-                Abrir {suggested.id} con su máscara original
+                {tr(`Abrir ${suggested.id} con su máscara original`, `Open ${suggested.id} with its original mask`)}
               </button>
             </div>
           )}
@@ -293,12 +294,12 @@ export default function InputPanel({
           {file && (
             <>
               <select
-                aria-label="Modalidad de la imagen"
+                aria-label={tr('Modalidad de la imagen', 'Image modality')}
                 className={`${control} text-sm`}
                 value={modality}
                 onChange={(e) => onModality(e.target.value as Modality | '')}
               >
-                <option value="">Modalidad sin especificar</option>
+                <option value="">{tr('Modalidad sin especificar', 'Modality unspecified')}</option>
                 {Object.entries(MODALITY_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
@@ -312,7 +313,7 @@ export default function InputPanel({
                   className={`mt-0.5 accent-signal ${focusRing}`}
                   onChange={(e) => onOwnMask(e.target.checked ? null : undefined)}
                 />
-                <span>Ya tiene huecos: subo su máscara</span>
+                <span>{tr('Ya tiene huecos: subo su máscara', 'It already has gaps: I upload its mask')}</span>
               </label>
             </>
           )}
@@ -321,23 +322,23 @@ export default function InputPanel({
               <input
                 id="upload-mask"
                 type="file"
-                aria-label="Máscara de la imagen"
+                aria-label={tr('Máscara de la imagen', 'Image mask')}
                 aria-describedby="mask-help"
                 accept=".png,.tif,.tiff,.npy"
                 className={fileInput}
                 onChange={(e) => onOwnMask(e.target.files?.[0] ?? null)}
               />
               <p id="mask-help" className="text-[0.72rem] text-ink-400">
-                PNG o TIFF monocanal o NPY del mismo tamaño y orientación que la imagen. Negro o 0 = medido, blanco o 1 = hueco.
+                {tr('PNG o TIFF monocanal o NPY del mismo tamaño y orientación que la imagen. Negro o 0 = medido, blanco o 1 = hueco.', 'Single-channel PNG or TIFF, or NPY, with the same size and orientation as the image. Black or 0 = measured, white or 1 = gap.')}
               </p>
               {maskTooLarge && (
                 <p role="alert" className={`text-heat-600 ${small}`}>
-                  El máximo es 3 MiB entre los dos archivos.
+                  {tr('El máximo es 3 MiB entre los dos archivos.', 'The limit is 3 MiB across both files.')}
                 </p>
               )}
               {ownMask?.size === 0 && (
                 <p role="alert" className={`text-heat-600 ${small}`}>
-                  El archivo de máscara está vacío.
+                  {tr('El archivo de máscara está vacío.', 'The mask file is empty.')}
                 </p>
               )}
             </>
@@ -347,8 +348,8 @@ export default function InputPanel({
 
       {mode === 'file' && !maskEnabled && (
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-medium text-ink-100">Huecos simulados</span>
-          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Tipo de dato faltante">
+          <span className="text-sm font-medium text-ink-100">{tr('Huecos simulados', 'Simulated gaps')}</span>
+          <div className="grid grid-cols-3 gap-1.5" role="radiogroup" aria-label={tr('Tipo de dato faltante', 'Missing-data type')}>
             {MASK_TYPES.map((t) => {
               const on = t === maskType
               return (
@@ -374,7 +375,7 @@ export default function InputPanel({
           <div className="mt-1 grid grid-cols-[1fr_5.5rem] items-end gap-3">
             <label className="flex flex-col gap-1 text-sm font-medium text-ink-100" htmlFor="percentage">
               <span>
-                Faltante <strong className="font-mono text-signal">{percentage} %</strong>
+                {tr('Faltante', 'Missing')} <strong className="font-mono text-signal">{percentage} %</strong>
               </span>
               <input
                 id="percentage"
@@ -387,7 +388,7 @@ export default function InputPanel({
               />
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium text-ink-100" htmlFor="seed">
-              Semilla
+              {tr('Semilla', 'Seed')}
               <input
                 id="seed"
                 type="number"
@@ -405,10 +406,10 @@ export default function InputPanel({
 
       <div className="mt-auto flex flex-col gap-1.5">
         <button type="button" className={btnPrimary} onClick={onRun} disabled={disabled}>
-          {running ? 'Reconstruyendo…' : 'Reconstruir'}
+          {running ? tr('Reconstruyendo…', 'Reconstructing…') : tr('Reconstruir', 'Reconstruct')}
         </button>
-        {source.kind === 'none' && <p className="text-center text-[0.72rem] text-ink-400">Sube una imagen para empezar.</p>}
-        {maskEnabled && !ownMask && <p className="text-center text-[0.72rem] text-ink-400">Sube también la máscara.</p>}
+        {source.kind === 'none' && <p className="text-center text-[0.72rem] text-ink-400">{tr('Sube una imagen para empezar.', 'Upload an image to start.')}</p>}
+        {maskEnabled && !ownMask && <p className="text-center text-[0.72rem] text-ink-400">{tr('Sube también la máscara.', 'Upload the mask too.')}</p>}
       </div>
     </section>
   )

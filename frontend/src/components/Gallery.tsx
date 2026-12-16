@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tr, locale } from '../services/i18n'
 import { api, pngSrc } from '../services/api'
 import type { CaseItem, CasesResponse, Catalog, Modality, Sample } from '../services/microrestore'
 import { MODALITY_LABELS, MASK_LABELS, MASK_TYPES, formatMetric, type RealMaskType } from '../services/labels'
@@ -35,25 +36,25 @@ function CaseCard({ item, order, catalog, onOpen }: Props & { item: CaseItem; or
         <span
           className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-medium ${bad ? 'bg-heat-600/15 text-heat-600' : 'bg-signal/15 text-signal'}`}
         >
-          {bad ? 'Mayor error' : 'Menor error'} n.º {item.rank}
+          {bad ? tr('Mayor error', 'Highest error') : tr('Menor error', 'Lowest error')} #{item.rank}
         </span>
         <h3 className="font-display text-base font-semibold text-ink-50">{MODALITY_LABELS[item.modality ?? ''] ?? item.modality}</h3>
         <span className={`min-w-0 wrap-anywhere ${muted} ${small}`}>
-          {MASK_LABELS[mask]} · {item.sample_id} · {item.held_pixels.toLocaleString('es')} píxeles evaluados
+          {MASK_LABELS[mask]} · {item.sample_id} · {item.held_pixels.toLocaleString(locale())} {tr('píxeles evaluados', 'pixels evaluated')}
         </span>
       </header>
 
       <div className="grid grid-cols-4 gap-2">
-        <Thumb tone="neutral" label="Entrada" src={pngSrc(item.masked_image)} />
-        <Thumb tone="cool" label="Media" src={pngSrc(item.mean_image)} />
+        <Thumb tone="neutral" label={tr('Entrada', 'Input')} src={pngSrc(item.masked_image)} />
+        <Thumb tone="cool" label={tr('Media', 'Mean')} src={pngSrc(item.mean_image)} />
         <Thumb tone="hot" label="σ" src={pngSrc(item.std_image)} />
-        <Thumb tone="hot" label="Error" src={pngSrc(item.abs_error_image)} />
+        <Thumb tone="hot" label={tr('Error', 'Error')} src={pngSrc(item.abs_error_image)} />
       </div>
 
       <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
         {(['rmse_normalized', 'coverage_1sigma', 'coverage_2sigma'] as const).map((key) => (
           <div key={key} className="rounded-md border border-ink-700 bg-ink-950/60 px-2.5 py-1.5">
-            <dt className="text-xs text-ink-300">{{ rmse_normalized: 'Error norm.', coverage_1sigma: 'Cobertura 1σ', coverage_2sigma: 'Cobertura 2σ' }[key]}</dt>
+            <dt className="text-xs text-ink-300">{{ rmse_normalized: tr('Error norm.', 'Norm. error'), coverage_1sigma: tr('Cobertura 1σ', '1σ coverage'), coverage_2sigma: tr('Cobertura 2σ', '2σ coverage') }[key]}</dt>
             <dd className="m-0 font-mono text-ink-100 tabular-nums">{formatMetric(key, item.metrics[key])}</dd>
           </div>
         ))}
@@ -65,7 +66,7 @@ function CaseCard({ item, order, catalog, onOpen }: Props & { item: CaseItem; or
         disabled={!original}
         onClick={() => { if (original) onOpen(original) }}
       >
-        {original ? 'Abrir en el visor' : 'Catálogo no disponible'}
+        {original ? tr('Abrir en el visor', 'Open in viewer') : tr('Catálogo no disponible', 'Catalog unavailable')}
       </button>
     </article>
   )
@@ -90,13 +91,13 @@ export default function Gallery({ catalog, onOpen }: Props) {
         if (data.validation !== 'observed_holdout' || !data.cases?.length ||
             data.cases.some((item) => item.validation !== 'observed_holdout' || item.synthetic !== false ||
               !item.abs_error_image || !Number.isFinite(item.held_pixels))) {
-          throw new Error('Actualiza el backend para consultar los casos de validación de las 122 muestras.')
+          throw new Error(tr('Actualiza el backend para consultar los casos de validación de las 122 muestras.', 'Update the backend to query the validation cases of the 122 samples.'))
         }
         setLoaded({ key, data })
       })
       .catch((e: unknown) => {
         if (ctrl.signal.aborted) return
-        setLoaded({ key, error: e instanceof Error ? e.message : 'No se pudo cargar la galería.' })
+        setLoaded({ key, error: e instanceof Error ? e.message : tr('No se pudo cargar la galería.', 'Could not load the gallery.') })
       })
     return () => ctrl.abort()
   }, [key, order, modality, maskType])
@@ -107,15 +108,16 @@ export default function Gallery({ catalog, onOpen }: Props) {
     <section aria-labelledby="gallery-title">
       <div className={panel}>
         <h2 id="gallery-title" className={h2}>
-          Galería de aciertos y fallos
+          {tr('Galería de aciertos y fallos', 'Gallery of hits and misses')}
         </h2>
         <p className={`mb-4 max-w-[70ch] ${muted} ${small}`}>
-          Los casos se ordenan por el error normalizado en el 10 % de las mediciones que reservamos para validación.
-          El mapa de error solo muestra esos puntos. Al abrir la muestra en el visor se recuperan todas las mediciones disponibles
-          y se reconstruyen únicamente los huecos originales. La puntuación oficial se calcula por separado.
+                    {tr(
+            'Los casos se ordenan por el error normalizado en el 10 % de las mediciones que reservamos para validación. El mapa de error solo muestra esos puntos. Al abrir la muestra en el visor se recuperan todas las mediciones disponibles y se reconstruyen únicamente los huecos originales. La puntuación oficial se calcula por separado.',
+            'Cases are ranked by normalized error on the 10 % of measurements we held back for validation. The error map only shows those points. Opening a sample in the viewer restores all available measurements and reconstructs only the original gaps. The official score is computed separately.',
+          )}
         </p>
         <div className="flex flex-wrap items-end gap-4">
-          <div role="group" aria-label="Orden" className="flex gap-1 rounded-lg border border-ink-700 bg-ink-950/60 p-1">
+          <div role="group" aria-label={tr('Orden', 'Order')} className="flex gap-1 rounded-lg border border-ink-700 bg-ink-950/60 p-1">
             {(['worst', 'best'] as const).map((o) => (
               <button
                 key={o}
@@ -126,14 +128,14 @@ export default function Gallery({ catalog, onOpen }: Props) {
                   order === o ? 'bg-signal/15 text-signal ring-1 ring-signal/50 ring-inset' : 'text-ink-300 hover:text-ink-100'
                 }`}
               >
-                {o === 'worst' ? 'Mayor error' : 'Mejores resultados'}
+                {o === 'worst' ? tr('Mayor error', 'Highest error') : tr('Mejores resultados', 'Best results')}
               </button>
             ))}
           </div>
           <label className={small}>
-            <span className="mb-1 block text-ink-200">Modalidad</span>
+            <span className="mb-1 block text-ink-200">{tr('Modalidad', 'Modality')}</span>
             <select className={control} value={modality} onChange={(e) => setModality(e.target.value as Modality | '')}>
-              <option value="">Todas</option>
+              <option value="">{tr('Todas', 'All')}</option>
               {Object.entries(MODALITY_LABELS).map(([id, label]) => (
                 <option key={id} value={id}>
                   {label}
@@ -142,9 +144,9 @@ export default function Gallery({ catalog, onOpen }: Props) {
             </select>
           </label>
           <label className={small}>
-            <span className="mb-1 block text-ink-200">Dato faltante</span>
+            <span className="mb-1 block text-ink-200">{tr('Dato faltante', 'Missing data')}</span>
             <select className={control} value={maskType} onChange={(e) => setMaskType(e.target.value as RealMaskType | '')}>
-              <option value="">Todos</option>
+              <option value="">{tr('Todos', 'All')}</option>
               {MASK_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {MASK_LABELS[t]}
@@ -155,7 +157,7 @@ export default function Gallery({ catalog, onOpen }: Props) {
         </div>
       </div>
 
-      {!current && <p className={`${panel} ${muted}`}>Cargando casos…</p>}
+      {!current && <p className={`${panel} ${muted}`}>{tr('Cargando casos…', 'Loading cases…')}</p>}
       {current?.error && (
         <p className={`${panel} border-heat-600 text-heat-600`} role="alert">
           {current.error}
@@ -164,7 +166,7 @@ export default function Gallery({ catalog, onOpen }: Props) {
       {current?.data && (
         <>
           <p className={`mb-3 ${muted} ${small}`}>
-            Mostrando {current.data.cases.length} de {current.data.total} casos.
+            {tr(`Mostrando ${current.data.cases.length} de ${current.data.total} casos.`, `Showing ${current.data.cases.length} of ${current.data.total} cases.`)}
           </p>
           <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {current.data.cases.map((c) => (

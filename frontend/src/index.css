@@ -5,17 +5,17 @@
   --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', monospace;
 
-  /* Superficies: índigo profundo con tinte violeta, más vivo que un gris azulado. */
-  --color-ink-950: #070618;
-  --color-ink-900: #0e0c26;
-  --color-ink-800: #17143f;
-  --color-ink-700: #2d2766;
-  --color-ink-600: #463e96;
-  --color-ink-400: #8782c9;
-  --color-ink-300: #b3aee6;
-  --color-ink-200: #d5d1f5;
-  --color-ink-100: #f1efff;
-  --color-ink-50: #faf9ff;
+  /* Superficies: negro azulado: fondo casi negro y paneles más claros para que se distingan. */
+  --color-ink-950: #04070f;
+  --color-ink-900: #101a2e;
+  --color-ink-800: #1a2742;
+  --color-ink-700: #2c3d63;
+  --color-ink-600: #46598a;
+  --color-ink-400: #8a9bc4;
+  --color-ink-300: #b6c3e2;
+  --color-ink-200: #d9e1f4;
+  --color-ink-100: #f0f4fc;
+  --color-ink-50: #f9fbff;
 
   /* Marca: violeta eléctrico para el brillo de la interfaz. */
   --color-violet: #7c5cff;

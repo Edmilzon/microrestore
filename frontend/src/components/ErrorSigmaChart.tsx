@@ -1,5 +1,6 @@
 import { GAUSSIAN_SLOPE, type ErrorBin } from '../services/diagnostic'
 import { muted, small } from './ui'
+import { tr } from '../services/i18n'
 
 const W = 320
 const PAD = 46
@@ -22,7 +23,7 @@ export default function ErrorSigmaChart({ bins }: { bins: ErrorBin[] }) {
       <svg
         viewBox={`0 0 ${W} ${W}`}
         role="img"
-        aria-label="Error medio frente a incertidumbre media por grupos de píxeles"
+        aria-label={tr('Error medio frente a incertidumbre media por grupos de píxeles', 'Mean error vs. mean uncertainty by pixel group')}
         className="block h-auto w-full max-w-95"
       >
         {ticks.map((t) => (
@@ -41,18 +42,18 @@ export default function ErrorSigmaChart({ bins }: { bins: ErrorBin[] }) {
         <polyline points={bins.map((b) => `${x(b.sigma)},${y(b.error)}`).join(' ')} className="fill-none stroke-heat-400 stroke-2" />
         {bins.map((b, i) => (
           <circle key={i} cx={x(b.sigma)} cy={y(b.error)} r="3" className="fill-heat-400">
-            <title>{`Grupo ${i + 1} (${b.count} px): σ medio ${tick(b.sigma)}, error medio ${tick(b.error)}`}</title>
+            <title>{tr(`Grupo ${i + 1} (${b.count} px): σ medio ${tick(b.sigma)}, error medio ${tick(b.error)}`, `Group ${i + 1} (${b.count} px): mean σ ${tick(b.sigma)}, mean error ${tick(b.error)}`)}</title>
           </circle>
         ))}
         <text x={x(max / 2)} y={W - 2} textAnchor="middle" className="fill-ink-300 text-[10px]">
-          σ medio del grupo
+          {tr('σ medio del grupo', 'Group mean σ')}
         </text>
         <text x="10" y={y(max / 2)} textAnchor="middle" transform={`rotate(-90 10 ${y(max / 2)})`} className="fill-ink-300 text-[10px]">
-          Error medio real
+          {tr('Error medio real', 'Real mean error')}
         </text>
       </svg>
       <figcaption className={`mt-1.5 ${muted} ${small}`}>
-        Cada punto es un 10 % de los huecos ordenados de menor a mayor σ. La línea discontinua es lo esperado si σ estuviera bien calibrada (error ≈ 0,8·σ).
+        {tr('Cada punto es un 10 % de los huecos ordenados de menor a mayor σ. La línea discontinua es lo esperado si σ estuviera bien calibrada (error ≈ 0,8·σ).', 'Each point is 10 % of the gaps sorted from lowest to highest σ. The dashed line is what to expect if σ were well calibrated (error ≈ 0.8·σ).')}
       </figcaption>
     </figure>
   )

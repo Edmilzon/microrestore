@@ -1,12 +1,13 @@
 import type { Metrics } from '../services/microrestore'
 import { METRIC_INFO, METRIC_KEYS, formatMetric } from '../services/labels'
+import { tr } from '../services/i18n'
 import { muted, small } from './ui'
 
 export default function MetricsPanel({ metrics, hasGroundTruth }: { metrics: Metrics; hasGroundTruth: boolean }) {
   return (
-    <section aria-label="Métricas">
+    <section aria-label={tr('Métricas', 'Metrics')}>
       {!hasGroundTruth && (
-        <p className={`mb-3 ${muted} ${small}`}>No hay imagen original completa, así que el error real no se puede medir.</p>
+        <p className={`mb-3 ${muted} ${small}`}>{tr('No hay imagen original completa, así que el error real no se puede medir.', 'There is no full original image, so the real error cannot be measured.')}</p>
       )}
       <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
         {METRIC_KEYS.map((key) => {

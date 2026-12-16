@@ -1,5 +1,6 @@
 import type { CurvePoint } from '../services/microrestore'
 import { muted, small } from './ui'
+import { tr } from '../services/i18n'
 
 // Curva de calibración: fracción esperada vs observada de píxeles dentro de kσ.
 // La diagonal y = x es la calibración perfecta.
@@ -15,7 +16,7 @@ export default function CalibrationChart({ curve, title }: { curve: CurvePoint[]
 
   return (
     <figure className="m-0">
-      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label={`Curva de calibración: ${title}`} className="mx-auto block h-auto w-full max-w-[min(100%,calc(100dvh-17rem))]">
+      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label={`${tr('Curva de calibración', 'Calibration curve')}: ${title}`} className="mx-auto block h-auto w-full max-w-[min(100%,calc(100dvh-17rem))]">
         {TICKS.map((t) => (
           <g key={t}>
             <line x1={x(0)} x2={x(1)} y1={y(t)} y2={y(t)} className="stroke-ink-700" />
@@ -32,18 +33,18 @@ export default function CalibrationChart({ curve, title }: { curve: CurvePoint[]
         {points && <polyline points={points} className="fill-none stroke-signal stroke-2" />}
         {curve.map((p) => (
           <circle key={p.sigma} cx={x(p.expected)} cy={y(p.observed)} r="3" className="fill-signal">
-            <title>{`${p.sigma}σ: esperado ${(p.expected * 100).toFixed(1)} %, observado ${(p.observed * 100).toFixed(1)} %`}</title>
+            <title>{tr(`${p.sigma}σ: esperado ${(p.expected * 100).toFixed(1)} %, observado ${(p.observed * 100).toFixed(1)} %`, `${p.sigma}σ: expected ${(p.expected * 100).toFixed(1)} %, observed ${(p.observed * 100).toFixed(1)} %`)}</title>
           </circle>
         ))}
         <text x={x(0.5)} y={W - 2} textAnchor="middle" className="fill-ink-300 text-[10px]">
-          Esperado (%)
+          {tr('Esperado (%)', 'Expected (%)')}
         </text>
         <text x="10" y={y(0.5)} textAnchor="middle" transform={`rotate(-90 10 ${y(0.5)})`} className="fill-ink-300 text-[10px]">
-          Observado (%)
+          {tr('Observado (%)', 'Observed (%)')}
         </text>
       </svg>
       <figcaption className={`mt-1.5 ${muted} ${small}`}>
-        {title}. Sobre la diagonal = bien calibrado. Por debajo = σ subestimada (exceso de confianza); por encima = σ sobrestimada.
+        {title}. {tr('Sobre la diagonal = bien calibrado. Por debajo = σ subestimada (exceso de confianza); por encima = σ sobrestimada.', 'On the diagonal = well calibrated. Below = σ underestimated (overconfident); above = σ overestimated.')}
       </figcaption>
     </figure>
   )

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, API_URL } from './services/api'
 import { ApiError, type Catalog, type Sample, type Modality, type Prediction } from './services/microrestore'
 import { MASK_LABELS, MODALITY_LABELS, type RealMaskType } from './services/labels'
+import { tr, useLang } from './services/i18n'
 import { loadCatalog, predictionInput, recognizePreview } from './services/catalog'
 import type { InputMode, Source, View } from './services/types'
 import Navbar from './components/Navbar'
@@ -36,19 +37,24 @@ function Preview({ source, mode }: { source: Source; mode: InputMode }) {
   if (mode === 'file' || source.kind !== 'sample') {
     return (
       <div className="relative max-w-lg text-left">
-        <h2 className="font-display text-xl font-semibold text-ink-50">Reconstruir tu imagen</h2>
+        <h2 className="font-display text-xl font-semibold text-ink-50">{tr('Reconstruir tu imagen', 'Reconstruct your image')}</h2>
         <div className="mt-3 space-y-2.5 text-sm text-ink-300">
           <p>
-            La app convierte las imágenes a escala de grises y las ajusta a 256 × 256 sin recortar. Las transparencias y los márgenes se rellenan de
-            negro.
+            {tr(
+              'La app convierte las imágenes a escala de grises y las ajusta a 256 × 256 sin recortar. Las transparencias y los márgenes se rellenan de negro.',
+              'The app converts images to grayscale and fits them to 256 × 256 without cropping. Transparency and margins are filled with black.',
+            )}
           </p>
           <p>
-            Para conservar los valores de una matriz, usa NPY de 256 × 256. Si contiene NaN, se reconstruyen esos huecos; en una imagen completa se
-            aplica la máscara que elijas.
+            {tr(
+              'Para conservar los valores de una matriz, usa NPY de 256 × 256. Si contiene NaN, se reconstruyen esos huecos; en una imagen completa se aplica la máscara que elijas.',
+              'To keep the values of a matrix, use a 256 × 256 NPY. If it contains NaN, those gaps are reconstructed; for a complete image, the mask you choose is applied.',
+            )}
           </p>
           <p>
-            Para las imágenes del reto abre <strong className="text-signal">Reto 1.27</strong> y elige la muestra: así usas sus mediciones y su
-            máscara original.
+            {tr('Para las imágenes del reto abre ', 'For the challenge images open ')}
+            <strong className="text-signal">{tr('Reto 1.27', 'Challenge 1.27')}</strong>
+            {tr(' y elige la muestra: así usas sus mediciones y su máscara original.', ' and pick a sample: that way you use its measurements and original mask.')}
           </p>
         </div>
       </div>
@@ -64,17 +70,18 @@ function Preview({ source, mode }: { source: Source; mode: InputMode }) {
         alt={`Vista previa de ${sample.name}`}
       />
       <div className="min-w-0">
-        <p className="font-mono text-xs tracking-wide text-signal uppercase">Reto 1.27 · vista previa</p>
+        <p className="font-mono text-xs tracking-wide text-signal uppercase">{tr('Reto 1.27 · vista previa', 'Challenge 1.27 · preview')}</p>
         <h2 className="mt-1 font-display text-2xl font-semibold text-ink-50">{MODALITY_LABELS[sample.modality]}</h2>
         <p className="mt-1 font-mono text-xs wrap-anywhere text-ink-300">
-          {sample.id} · {MASK_LABELS[sample.mask_type]} · {(sample.missing_fraction * 100).toFixed(1)} % faltante
+          {sample.id} · {MASK_LABELS[sample.mask_type]} · {(sample.missing_fraction * 100).toFixed(1)} % {tr('faltante', 'missing')}
         </p>
         <p className="mt-4 max-w-prose text-sm text-ink-200">
-          El azul indica los píxeles que faltan. Cada muestra ya incluye su máscara. Pulsa <strong>Reconstruir</strong> para estimar los valores
-          faltantes y su incertidumbre.
+          {tr('El azul indica los píxeles que faltan. Cada muestra ya incluye su máscara. Pulsa ', 'Blue marks the missing pixels. Every sample already includes its mask. Press ')}
+          <strong>{tr('Reconstruir', 'Reconstruct')}</strong>
+          {tr(' para estimar los valores faltantes y su incertidumbre.', ' to estimate the missing values and their uncertainty.')}
         </p>
         <p className="mt-3 max-w-prose text-xs text-ink-400">
-          El servidor del reto conserva la imagen completa y calcula la puntuación oficial por separado.
+          {tr('El servidor del reto conserva la imagen completa y calcula la puntuación oficial por separado.', 'The challenge server keeps the full image and computes the official score separately.')}
         </p>
       </div>
     </div>
@@ -82,6 +89,8 @@ function Preview({ source, mode }: { source: Source; mode: InputMode }) {
 }
 
 export default function App() {
+  // Suscribe toda la app al idioma: al cambiarlo se vuelve a renderizar el árbol.
+  useLang()
   const [mode, setMode] = useState<InputMode>('official')
   const [view, setView] = useState<View>('home')
   const [catalog, setCatalog] = useState<Catalog | null>(null)
@@ -113,7 +122,7 @@ export default function App() {
         if (!ctrl.signal.aborted) setCatalog(data)
       })
       .catch(() => {
-        if (!ctrl.signal.aborted) setCatalogError('No se pudo abrir el catálogo de 122 imágenes. Comprueba la conexión y vuelve a intentarlo.')
+        if (!ctrl.signal.aborted) setCatalogError(tr('No se pudo abrir el catálogo de 122 imágenes. Comprueba la conexión y vuelve a intentarlo.', 'The 122-image catalog could not be opened. Check your connection and try again.'))
       })
     return () => ctrl.abort()
   }, [attempt])
@@ -201,20 +210,20 @@ export default function App() {
       if (ctrl.signal.aborted) return
       if (active.kind === 'sample' && (result.synthetic !== false || result.has_ground_truth !== false ||
           result.mask_kind !== active.sample.mask_kind || result.sample_id !== active.sample.id)) {
-        setJob({ status: 'error', message: 'El resultado no corresponde a la muestra elegida. Actualiza el backend con las 122 imágenes del reto.' })
+        setJob({ status: 'error', message: tr('El resultado no corresponde a la muestra elegida. Actualiza el backend con las 122 imágenes del reto.', 'The result does not match the selected sample. Update the backend with the 122 challenge images.') })
         return
       }
       setJob({ status: 'success', result })
     } catch (e) {
       if (ctrl.signal.aborted) return
       let message = import.meta.env.DEV
-        ? `No se pudo contactar con el backend en ${API_URL}. ¿Está corriendo (npm start en backend/)?`
-        : 'No hubo respuesta del servicio. Inténtalo de nuevo en unos segundos.'
+        ? tr(`No se pudo contactar con el backend en ${API_URL}. ¿Está corriendo (npm start en backend/)?`, `Could not reach the backend at ${API_URL}. Is it running (npm start in backend/)?`)
+        : tr('No hubo respuesta del servicio. Inténtalo de nuevo en unos segundos.', 'The service did not respond. Try again in a few seconds.')
       if (e instanceof ApiError) {
         if (active.kind === 'sample' && [400, 404, 422, 503].includes(e.status)) {
-          message = 'El backend no pudo abrir esta muestra. Comprueba que esté desplegada la versión con las 122 imágenes y sus máscaras.'
+          message = tr('El backend no pudo abrir esta muestra. Comprueba que esté desplegada la versión con las 122 imágenes y sus máscaras.', 'The backend could not open this sample. Make sure the version with the 122 images and their masks is deployed.')
         } else if (active.kind === 'file' && /monocanal, sin paleta|Usa un archivo PNG, TIFF o NPY válido/.test(e.message)) {
-          message = 'La versión anterior del backend sigue activa. Actualiza el backend para convertir automáticamente las imágenes a escala de grises.'
+          message = tr('La versión anterior del backend sigue activa. Actualiza el backend para convertir automáticamente las imágenes a escala de grises.', 'The previous backend version is still active. Update the backend to convert images to grayscale automatically.')
         } else {
           message = e.message
         }
@@ -230,7 +239,7 @@ export default function App() {
       {/* Fondo: halos de color y una cuadrícula que se desvanece. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(56rem_30rem_at_10%_-10%,rgb(124_92_255/0.28),transparent),radial-gradient(48rem_28rem_at_100%_0%,rgb(24_212_255/0.13),transparent),radial-gradient(40rem_24rem_at_60%_110%,rgb(255_45_120/0.08),transparent)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(56rem_30rem_at_10%_-10%,rgb(124_92_255/0.10),transparent),radial-gradient(48rem_28rem_at_100%_0%,rgb(24_212_255/0.08),transparent),radial-gradient(40rem_24rem_at_60%_110%,rgb(255_45_120/0.03),transparent)]"
       />
       <div
         aria-hidden="true"
@@ -307,16 +316,16 @@ export default function App() {
                   <FieldCanvas className="pointer-events-none absolute inset-0 h-full w-full opacity-20" />
                   {job.status === 'error' ? (
                     <div className="relative max-w-md" role="alert">
-                      <h2 className="font-display text-lg font-semibold text-heat-500">No se pudo reconstruir</h2>
+                      <h2 className="font-display text-lg font-semibold text-heat-500">{tr('No se pudo reconstruir', 'Reconstruction failed')}</h2>
                       <p className="mt-2 text-sm text-ink-200">{job.message}</p>
                       <button type="button" className={`${btn} mt-4`} onClick={() => void run()}>
-                        Reintentar
+                        {tr('Reintentar', 'Retry')}
                       </button>
                     </div>
                   ) : job.status === 'loading' ? (
                     <div className="relative max-w-md">
-                      <h2 className="font-display text-xl font-semibold text-ink-50">Reconstruyendo…</h2>
-                      <p className="mt-2 text-sm text-ink-300">Calculando la media, la incertidumbre y su calibración. Tarda unos segundos.</p>
+                      <h2 className="font-display text-xl font-semibold text-ink-50">{tr('Reconstruyendo…', 'Reconstructing…')}</h2>
+                      <p className="mt-2 text-sm text-ink-300">{tr('Calculando la media, la incertidumbre y su calibración. Tarda unos segundos.', 'Computing the mean, the uncertainty and its calibration. This takes a few seconds.')}</p>
                     </div>
                   ) : (
                     <Preview source={source} mode={mode} />

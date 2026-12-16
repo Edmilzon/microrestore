@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { missingSigmas, thresholdFor, toUnits, trustStats, type Matrix } from '../services/trust'
 import { muted, small, statBox, statGrid, statLabel, statValue, focusRing, fieldLabel } from './ui'
+import { tr } from '../services/i18n'
 
 const SIZE = 256
 
@@ -56,9 +57,9 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
   const comparable = stats.meanErrorTrusted !== null && stats.meanErrorRejected !== null
 
   return (
-    <section aria-label="Filtro de confianza">
+    <section aria-label={tr('Filtro de confianza', 'Trust filter')}>
       <p className={`${muted} ${small}`}>
-        Destaca los huecos con mayor incertidumbre (σ) en esta imagen. El porcentaje selecciona píxeles según su σ.
+        {tr('Destaca los huecos con mayor incertidumbre (σ) en esta imagen. El porcentaje selecciona píxeles según su σ.', 'Highlights the gaps with the highest uncertainty (σ) in this image. The percentage selects pixels by their σ.')}
       </p>
 
       <div className="mt-3 grid gap-4 md:grid-cols-[256px_1fr]">
@@ -68,17 +69,17 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
             width={SIZE}
             height={SIZE}
             role="img"
-            aria-label="Reconstrucción con huecos poco fiables marcados"
+            aria-label={tr('Reconstrucción con huecos poco fiables marcados', 'Reconstruction with unreliable gaps marked')}
             className="block size-64 rounded-lg border border-signal/50 bg-ink-950 [image-rendering:pixelated]"
           />
           <p className={`mt-1 ${muted} ${small}`}>
-            {hide ? 'Oscuro' : 'Naranja'} = hueco con σ por encima del umbral. Los píxeles medidos no se tocan.
+            {hide ? tr('Oscuro', 'Dark') : tr('Naranja', 'Orange')} {tr('= hueco con σ por encima del umbral. Los píxeles medidos no se tocan.', '= gap with σ above the threshold. Measured pixels are left untouched.')}
           </p>
         </div>
 
         <div className="flex flex-col gap-2.5">
           <label className={fieldLabel} htmlFor="keep">
-            Conservar el <strong>{keep} %</strong> de los huecos con menor σ
+            {tr('Conservar el', 'Keep the')} <strong>{keep} %</strong> {tr('de los huecos con menor σ', 'of gaps with the lowest σ')}
           </label>
           <input
             id="keep"
@@ -91,28 +92,28 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
           />
           <label className={small}>
             <input type="checkbox" checked={hide} className="mr-1 accent-signal" onChange={(e) => setHide(e.target.checked)} />
-            Ocultar en vez de resaltar
+            {tr('Ocultar en vez de resaltar', 'Hide instead of highlight')}
           </label>
 
           <dl className={statGrid}>
             <div className={statBox}>
-              <dt className={statLabel}>Umbral de σ</dt>
-              <dd className={statValue}>{Number.isFinite(threshold) ? fmt(threshold) : keep >= 100 ? 'sin límite' : 'ninguno'}</dd>
+              <dt className={statLabel}>{tr('Umbral de σ', 'σ threshold')}</dt>
+              <dd className={statValue}>{Number.isFinite(threshold) ? fmt(threshold) : keep >= 100 ? tr('sin límite', 'no limit') : tr('ninguno', 'none')}</dd>
             </div>
             <div className={statBox}>
-              <dt className={statLabel}>Huecos bajo el umbral</dt>
+              <dt className={statLabel}>{tr('Huecos bajo el umbral', 'Gaps below the threshold')}</dt>
               <dd className={statValue}>
-                {stats.trusted} de {stats.missing} ({(stats.trustedFraction * 100).toFixed(0)} %)
+                {stats.trusted} {tr('de', 'of')} {stats.missing} ({(stats.trustedFraction * 100).toFixed(0)} %)
               </dd>
             </div>
             {matrix.has_ground_truth && (stats.meanErrorTrusted !== null || stats.meanErrorRejected !== null) && (
               <>
                 <div className={statBox}>
-                  <dt className={statLabel}>Error medio, zona confiable</dt>
+                  <dt className={statLabel}>{tr('Error medio, zona confiable', 'Mean error, trusted area')}</dt>
                   <dd className={statValue}>{fmt(stats.meanErrorTrusted)}</dd>
                 </div>
                 <div className={statBox}>
-                  <dt className={statLabel}>Error medio, zona descartada</dt>
+                  <dt className={statLabel}>{tr('Error medio, zona descartada', 'Mean error, rejected area')}</dt>
                   <dd className={statValue}>{fmt(stats.meanErrorRejected)}</dd>
                 </div>
               </>
@@ -121,8 +122,8 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
           {matrix.has_ground_truth && comparable && (
             <p className={small}>
               {stats.meanErrorRejected! > stats.meanErrorTrusted!
-                ? 'La zona descartada tiene más error: σ está señalando dónde falla la reconstrucción.'
-                : 'La zona descartada no tiene más error que la confiable: en esta imagen σ no distingue bien las zonas difíciles.'}
+                ? tr('La zona descartada tiene más error: σ está señalando dónde falla la reconstrucción.', 'The rejected area has more error: σ is pointing to where the reconstruction fails.')
+                : tr('La zona descartada no tiene más error que la confiable: en esta imagen σ no distingue bien las zonas difíciles.', 'The rejected area has no more error than the trusted one: in this image σ does not separate the hard areas well.')}
             </p>
           )}
         </div>

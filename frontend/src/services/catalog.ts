@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 import type { Catalog, ImageRequest, MaskKind, MicroRestore, Modality } from './microrestore'
 import type { RealMaskType } from './labels'
 import type { Source } from './types'
@@ -41,7 +42,7 @@ export async function loadCatalog(api: Pick<MicroRestore, 'samples'>, signal: Ab
     if (signal.aborted) throw error
   }
   const catalog = await api.samples(signal)
-  if (!validCatalog(catalog)) throw new Error('Catálogo del reto incompleto.')
+  if (!validCatalog(catalog)) throw new Error(tr('Catálogo del reto incompleto.', 'The challenge catalog is incomplete.'))
   return catalog
 }
 

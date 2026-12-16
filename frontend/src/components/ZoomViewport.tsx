@@ -1,4 +1,5 @@
 import { useEffect, useRef, type Dispatch, type KeyboardEvent, type PointerEvent, type SetStateAction } from 'react'
+import { tr } from '../services/i18n'
 import { RESET_VIEW, cssTransform, panBy, toMap, toViewport, zoomAt, type MapView, type Point } from '../services/view'
 
 export type Tone = 'neutral' | 'cool' | 'hot'
@@ -124,7 +125,7 @@ export default function ZoomViewport({ src, alt, tone, view, hover, onView, onHo
       ref={box}
       role="group"
       tabIndex={0}
-      aria-label={`${alt}. Flechas para mover, más y menos para el zoom, cero para restablecer.`}
+      aria-label={`${alt}. ${tr('Flechas para mover, más y menos para el zoom, cero para restablecer.', 'Arrow keys to pan, plus and minus to zoom, zero to reset.')}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

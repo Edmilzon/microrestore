@@ -27,6 +27,12 @@ export function buildWarnings(r: Prediction): Warning[] {
       text: 'La incertidumbre de esta reconstrucción no está calibrada. Úsala para comparar zonas de una misma imagen.',
     })
   }
+  const s = r.strategy
+  if (s?.kind === 'cutoff') {
+    out.push({ level: 'info', text: 'Se detectó un escaneo detenido: la zona sin medir se predice continuando el barrido. La media tiende al valor promedio y σ crece con la distancia a la última línea medida.' })
+  } else if (s && (s.kind === 'fourier' || s.kind === 'blend')) {
+    out.push({ level: 'info', text: `La imagen tiene estructura periódica: el relleno usa la red detectada en Fourier (peso ${Math.round((s.fourier_weight ?? 0) * 100)} %) además de la interpolación local.` })
+  }
   if (r.missing_fraction > 0.4) {
     out.push({
       level: 'danger',

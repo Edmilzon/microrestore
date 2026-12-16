@@ -6,6 +6,7 @@
  *   npm run official                       # los 5 datasets, con calibración
  *   npm run official -- kpfm stem          # solo algunos
  *   npm run official -- --no-calibrate     # σ sin calibrar (para comparar)
+ *   npm run official -- --structured       # método v2 (cutoff AR + relleno Fourier)
  *   npm run official -- --no-score         # solo reconstruir, sin enviar
  *   npm run official -- --maps 2           # filas de mapas de error por tipo (0-3)
  *
@@ -16,6 +17,7 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { unzipSync, zipSync } from 'fflate'
 import { reconstructCalibrated } from '../algorithms/inpainting.js'
+import { reconstructStructured } from '../algorithms/structure.js'
 
 const SPACE = process.env.SCORING_SPACE_URL ?? 'https://adityaraghavan98-mic-hackathon-1-27-scoring.hf.space'
 const API = `${SPACE}/gradio_api`
@@ -32,7 +34,8 @@ const chosen = args.filter((a, i) => DATASETS.includes(a) && args[i - 1] !== '--
 const datasets = chosen.length ? chosen : DATASETS
 const calibrate = !flag('--no-calibrate')
 const score = !flag('--no-score')
-const label = calibrate ? 'calibrated' : 'raw'
+const structured = flag('--structured')
+const label = structured ? 'structured' : calibrate ? 'calibrated' : 'raw'
 const OUT_DIR = join('outputs/official', label)
 
 // ---------------------------------------------------------------- servidor (Gradio REST)
@@ -125,7 +128,9 @@ async function getData(dataset) {
 
 function predict(image) {
   const pixels = Float64Array.from(image.masked, (v, i) => (image.mask[i] ? 0 : v))
-  const { mean, sigma, calibration } = reconstructCalibrated(pixels, image.mask, { calibrate })
+  const { mean, sigma, calibration, strategy } = structured
+    ? reconstructStructured(pixels, image.mask)
+    : reconstructCalibrated(pixels, image.mask, { calibrate })
   let lo = Infinity, hi = -Infinity
   for (let i = 0; i < COUNT; i++) if (!image.mask[i]) { lo = Math.min(lo, pixels[i]); hi = Math.max(hi, pixels[i]) }
   const floor = Math.max((hi - lo) * 1e-4, 1e-12) // el servidor exige std > 0 donde falta
@@ -135,7 +140,7 @@ function predict(image) {
     mu.push(mean[i])
     sd.push(Math.max(sigma[i], floor))
   }
-  return { mu, sd, factor: calibration?.applied ? calibration.factor : null }
+  return { mu, sd, factor: calibration?.applied ? calibration.factor : null, strategy }
 }
 
 // ---------------------------------------------------------------- informe
@@ -154,22 +159,25 @@ function table(result) {
 // ---------------------------------------------------------------- main
 
 mkdirSync(OUT_DIR, { recursive: true })
-const summary = { generated_at: new Date().toISOString(), method: 'local', calibrated: calibrate, space: SPACE, datasets: {} }
+const summary = { generated_at: new Date().toISOString(), method: structured ? 'structured-v2' : 'local', calibrated: calibrate, space: SPACE, datasets: {} }
 
 for (const dataset of datasets) {
   console.log(`\n== ${dataset} (${label})`)
   const images = await getData(dataset)
   const payload = {}
   const factors = []
+  const strategies = {}
   const t0 = Date.now()
   for (const image of images) {
-    const { mu, sd, factor } = predict(image)
+    const { mu, sd, factor, strategy } = predict(image)
+    if (strategy) (strategies[image.mask_kind] ??= []).push(strategy.kind + (strategy.model ? `(${strategy.model},w=${strategy.fourier_weight})` : strategy.fourier_weight !== undefined ? `(w=${strategy.fourier_weight},s=${strategy.fourier_stage})` : ''))
     payload[`${image.id}__mean.npy`] = float32Npy(mu)
     payload[`${image.id}__std.npy`] = float32Npy(sd)
     if (factor !== null) factors.push(factor)
   }
   console.log(`  ${images.length} imágenes reconstruidas en ${((Date.now() - t0) / 1000).toFixed(1)} s` +
     (calibrate ? ` · calibración aplicada en ${factors.length}/${images.length}` : ''))
+  if (structured) for (const [k, v] of Object.entries(strategies)) console.log(`  ${k}: ${v.join(' ')}`)
   const npz = zipSync(payload, { level: 6 })
   writeFileSync(join(OUT_DIR, `${dataset}_predictions.npz`), npz)
   const entry = {

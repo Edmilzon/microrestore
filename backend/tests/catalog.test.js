@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
@@ -41,8 +42,15 @@ test('El catálogo incluido en el frontend y el del backend tienen la misma proc
   const ui = JSON.parse(await readFile(new URL('index.json', path)))
   const views = JSON.parse(await readFile(new URL('vistas.json', path)))
   assert.deepEqual(ui, catalog())
-  assert.deepEqual(Object.values(views).sort(), Object.values(ui.samples).flat().map(s => s.id).sort())
+  assert.deepEqual([...new Set(Object.values(views))].sort(), Object.values(ui.samples).flat().map(s => s.id).sort())
   assert.ok(Object.keys(views).every(k => /^[a-f0-9]{64}$/.test(k)))
+  const panels = new URL('../../output/imagenes_oficiales/', import.meta.url)
+  if (existsSync(panels)) {
+    for (const s of Object.values(ui.samples).flat()) {
+      const png = await readFile(new URL(`${s.dataset}/${s.id}/masked.png`, panels))
+      assert.equal(views[createHash('sha256').update(png).digest('hex')], s.id)
+    }
+  }
 })
 
 test('El constructor rechaza una carpeta sin los datos oficiales', async () => {

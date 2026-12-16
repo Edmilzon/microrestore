@@ -20,7 +20,7 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] Documentación base creada (`AGENTS.md`, `README.md`).
 - [x] Fases de desarrollo y MVP definidos.
 - [x] Análisis operativo del equipo revisado y documentado (con ajustes de realismo).
-- [x] Backend Node.js de Juan Diego Romero con 73 pruebas locales.
+- [x] Backend Node.js de Juan Diego Romero con 78 pruebas locales.
 - [x] El único catálogo público es el del reto 1.27. Se incluye una copia de sus miniaturas en `frontend/public/reto-127/index.json`.
 - [x] Cliente y tipos en `frontend/src/services/` y ejemplos de integración en `backend/examples/frontend/`.
 - [x] Baseline de reconstrucción con mean + std (interpolación clásica, sin red neuronal).
@@ -34,6 +34,9 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] Incorporadas las 122 mediciones enmascaradas en `backend/reto-127/`. Retirado el catálogo de prueba anterior.
 - [x] Los controles para simular máscaras se reservan para los archivos completos. Un NPY con NaN se reconstruye en sus huecos.
 - [x] Implementada la calibración interna de σ por geometría. La API informa si el ajuste pudo aplicarse. Se conserva el informe de evaluación del equipo en `RESULTADOS_OFICIALES.md` y su programa `npm run official`.
+- [x] El visor usa el método `structured` para la colección y los archivos propios. Usa validación interna para seleccionar el relleno de estructuras periódicas y extrapola los escaneos interrumpidos. El benchmark y la galería mantienen la interpolación local.
+- [x] El informe del equipo en `RESULTADOS_OFICIALES.md` compara las dos versiones con la referencia oculta. El programa `npm run official -- --structured` envía resultados al evaluador externo. Ejecutarlo solo si el equipo decide repetir la evaluación.
+- [x] El equipo añadió el informe en inglés (`WRITEUP.md`), el guion de la demostración (`DEMO.md`) y los paneles de las 122 mediciones en `output/imagenes_oficiales/`. El comando `npm run official:export` genera esos paneles a partir de la evaluación. `npm run export:official` conserva la exportación local de matrices del catálogo.
 - [ ] (Opcional) Modelo ML (U-Net + MC Dropout / ensembles) para comparar con el baseline.
 - [x] Actualizada la guía de integración y despliegue en `README.md`.
 
@@ -76,7 +79,7 @@ microrestore/
     ├── reto-127/          # 122 pares de NPY, cinco manifiestos y un índice con miniaturas
     ├── database/          # schema.sql (4 tablas) y seed.sql
     ├── scripts/           # demo, demo:front, lote, catalog, benchmark, init-db, token
-    ├── tests/             # node:test (73 pruebas)
+    ├── tests/             # node:test (78 pruebas)
     ├── examples/          # Ejemplos de salida, Postman y kit del frontend (examples/frontend/)
     ├── server.js          # Servidor local (solo 127.0.0.1 / localhost)
     ├── vercel.json        # Archivos requeridos por cada función
@@ -269,10 +272,10 @@ Base local: `http://127.0.0.1:3000`. Las cuatro rutas del frontend son públicas
 
 1. Comprobar los repositorios y las variables de cada proyecto en Vercel antes de desplegar.
 2. Equipo: revisar la interfaz en el navegador (diseño, zoom/pan, filtro de confianza) y reportar ajustes.
-3. Probar frontend contra el dominio de Vercel.
+3. Redesplegar primero el backend y comprobar que admite `method: "structured"`, `format: "both"` y `/api/cases` antes de publicar el frontend.
 4. Revisar la galería y el ajuste de incertidumbre en el entorno de producción.
 5. Revisar las predicciones del reto y evaluarlas en el servidor oficial si el equipo decide enviarlas.
-6. Fase 4: reporte corto, demo de 3 minutos y video de respaldo.
+6. Ensayar la demo de tres minutos con `DEMO.md` y grabar el video de respaldo.
 
 ## Referencias
 

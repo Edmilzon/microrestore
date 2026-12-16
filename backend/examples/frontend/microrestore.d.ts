@@ -22,13 +22,14 @@ export interface CurvePoint {sigma:number;expected:number;observed:number;}
 export type PredictionInput = ({sample_id:string;image?:never}|{image:ImageInput;sample_id?:never}) & {
   mask_type?:MaskType; mask_params?:MaskParams; mask?:ImageInput;
   modality?:Modality; has_ground_truth?:boolean; ground_truth?:ImageInput;
-  format?:'matrix'|'base64'|'both'; method?:'local';
+  format?:'matrix'|'base64'|'both'; method?:'local'|'structured';
 };
 export interface Prediction<T=string> {
   sample_id:string|null; modality:Modality|null; synthetic:false|null; dataset?:string; mask_kind?:string;
-  width:256;height:256;method:'local'|'hybrid';gemini_model:string|null;
+  width:256;height:256;method:'local'|'structured'|'hybrid';gemini_model:string|null;
   mask_type:MaskType;mask_params:MaskParams;missing:number;missing_fraction:number;
   has_ground_truth:boolean;calibrated:boolean;format:'base64'|'matrix'|'both';
+  strategy?:{kind:'local'|'fourier'|'blend'|'cutoff'|'flat';fourier_weight?:number;fourier_stage?:number;orient?:string;model?:string}|null;
   calibration:{method:string;factor:number;samples:number;trials:number;applied:boolean}|null;
   matrices?:Partial<Record<MapName,number[][]>>;
   mime_type:'image/png'|null;

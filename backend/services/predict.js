@@ -2,6 +2,7 @@ import {loadSample,MODALITIES} from './catalog.js';
 import {proposeFill,modelName} from './geminiService.js';
 import {buildMask} from '../algorithms/parametricMask.js';
 import {reconstructCalibrated} from '../algorithms/inpainting.js';
+import {reconstructStructured} from '../algorithms/structure.js';
 import {diagnostics} from '../algorithms/diagnostics.js';
 import {hide,limits} from '../algorithms/preprocessing.js';
 import {parseMatrix} from '../utils/predictBody.js';
@@ -16,9 +17,9 @@ async function source(body) {
     requireValue(typeof body.sample_id==='string','Usa un sample_id de /api/samples.');
     const sample=await loadSample(body.sample_id);
     requireValue(sample,'La muestra no está disponible. Actualiza el catálogo.',404);
-    requireValue((body.method ?? 'local')==='local' &&
+    requireValue(['local','structured'].includes(body.method ?? 'local') &&
       Object.keys(body).every(key=>['sample_id','format','method'].includes(key)),
-      'Usa solo sample_id, format y método local. La máscara oficial es fija y la referencia está reservada.');
+      'Usa solo sample_id, format y el método local o structured. La máscara oficial es fija y la referencia está reservada.');
     return sample;
   }
   const pixels=await parseMatrix(file);
@@ -58,7 +59,7 @@ function normalized(array,lo,hi) {
 
 export async function predict(body) {
   const method=body.method ?? 'local', format=body.format ?? 'base64';
-  requireValue(method==='local'||method==='hybrid','Selecciona local o hybrid.');
+  requireValue(['local','structured','hybrid'].includes(method),'Selecciona local, structured o hybrid.');
   requireValue(['base64','matrix','both'].includes(format),'Selecciona base64, matrix o both.');
   requireValue(method!=='hybrid'||body.consent===true,'Para compartir la entrada enmascarada con Google, confirma consent=true.');
   const sample=await source(body);
@@ -80,7 +81,10 @@ export async function predict(body) {
   // El algoritmo y Gemini nunca reciben los valores ocultos, ni siquiera al normalizar.
   const prior=method==='hybrid'?await proposeFill(incomplete,mask):null;
   // Solo el método local se calibra: la sugerencia de Gemini cambia la distribución del error.
-  const {mean,sigma,calibration}=reconstructCalibrated(incomplete,mask,{prior,calibrate:method==='local'});
+  // structured: extrapolación AR/2D para escaneos detenidos y relleno Fourier para redes (ver structure.js).
+  const {mean,sigma,calibration,strategy=null}=method==='structured'
+    ?reconstructStructured(incomplete,mask)
+    :reconstructCalibrated(incomplete,mask,{prior,calibrate:method==='local'});
   const {metrics,calibration_curve,sigma_floor}=diagnostics(reference,mean,sigma,mask);
   const range=limits(reference??incomplete);
   const maps={masked_image:[incomplete,range],mean_image:[mean,range],
@@ -94,7 +98,7 @@ export async function predict(body) {
     ...(official ? {collection:'official',dataset:info.dataset,mask_kind:info.mask_kind} : {}),
     method, gemini_model:method==='hybrid'?modelName():null, width:256,height:256,
     mask_type:type, mask_params:params, missing, missing_fraction:missing/mask.length,
-    has_ground_truth:!!reference, calibrated:!!calibration?.applied, calibration,
+    has_ground_truth:!!reference, calibrated:!!calibration?.applied, calibration, strategy,
     format, mime_type:format==='matrix'?null:'image/png',
     min:range[0], max:range[1], scales:{}, metrics, calibration_curve, sigma_floor
   };

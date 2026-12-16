@@ -78,7 +78,8 @@ export type PredictionInput = (
   has_ground_truth?: boolean
   ground_truth?: ImageInput
   format?: 'matrix' | 'base64' | 'both'
-  method?: 'local'
+  // structured: extrapola escaneos detenidos y respeta redes periódicas (más lento, ~3 s).
+  method?: 'local' | 'structured'
 }
 
 // Petición que devuelve imágenes PNG (por defecto).
@@ -90,7 +91,7 @@ export interface Prediction<T = string> {
   synthetic: boolean | null
   width: 256
   height: 256
-  method: 'local' | 'hybrid'
+  method: 'local' | 'structured' | 'hybrid'
   gemini_model: string | null
   mask_type: MaskType
   mask_params: MaskParams
@@ -108,6 +109,8 @@ export interface Prediction<T = string> {
   // Solo con format 'both': las mismas matrices normalizadas que devuelve format 'matrix'.
   matrices?: Partial<Record<MapName, number[][]>>
   calibration: Calibration | null
+  // Solo con method 'structured': qué estrategia eligió la validación interna.
+  strategy?: Strategy | null
   min: number
   max: number
   scales: Partial<Record<MapName, Scale>>
@@ -122,6 +125,14 @@ export interface Calibration {
   samples: number
   trials: number
   applied: boolean
+}
+
+export interface Strategy {
+  kind: 'local' | 'fourier' | 'blend' | 'cutoff' | 'flat'
+  fourier_weight?: number
+  fourier_stage?: number
+  orient?: 'bottom' | 'top' | 'left' | 'right'
+  model?: string
 }
 
 export interface CaseItem extends Prediction<string> {

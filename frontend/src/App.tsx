@@ -85,13 +85,13 @@ export default function App() {
     // format 'both': los PNG para mostrar y las matrices para el filtro de confianza y el diagnóstico.
     let input: ImageRequest
     if (src.kind === 'sample') {
-      input = { sample_id: src.id, mask_type: mt, mask_params: params, format: 'both' }
+      input = { sample_id: src.id, mask_type: mt, mask_params: params, format: 'both', method: 'structured' }
     } else {
       const extra = modality ? { modality } : {}
       input =
         useOwnMask && ownMask
-          ? { image: src.file, mask_type: 'custom', mask: ownMask, ...extra, format: 'both' }
-          : { image: src.file, mask_type: mt, mask_params: params, ...extra, format: 'both' }
+          ? { image: src.file, mask_type: 'custom', mask: ownMask, ...extra, format: 'both', method: 'structured' }
+          : { image: src.file, mask_type: mt, mask_params: params, ...extra, format: 'both', method: 'structured' }
     }
     try {
       const res = await api.predict(input, ctrl.signal)

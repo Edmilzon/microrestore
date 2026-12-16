@@ -1,273 +1,118 @@
 # MicroRestore AI
 
-Sistema web para **reconstrucción de imágenes de microscopía con estimación de incertidumbre**, desarrollado en el contexto del desafío:
+Reconstrucción de imágenes de microscopía con **incertidumbre por píxel en la que se puede confiar**.
+Reto **1.27 — Trust the Fill: Uncertainty-Aware Inpainting of AFM, PFM, KPFM and STEM Images** (Microscopy Hackathon, Kalinin Group / UTK).
 
-**1.27 — Trust the Fill: Uncertainty-Aware Inpainting of AFM, PFM, KPFM and STEM Images**  
-Microscopy Hackathon (Kalinin Group)
+- **Demo web:** https://microrestore-frontend.vercel.app
+- **API:** https://microrestore-backend.vercel.app (`/api/health`)
+- **Write-up (inglés):** [WRITEUP.md](WRITEUP.md) · **Resultados detallados:** [RESULTADOS_OFICIALES.md](RESULTADOS_OFICIALES.md) · **Guion de demo:** [DEMO.md](DEMO.md)
 
-## Resumen
+## Qué hace
 
-MicroRestore busca reconstruir regiones faltantes en imágenes de microscopía (AFM, PFM, KPFM, Topography y HAADF-STEM) sin limitarse a "rellenar" píxeles. El sistema debe entregar:
+Los microscopios de barrido pierden datos: líneas saltadas, escaneos detenidos, huecos por suciedad o cambios de punta. MicroRestore rellena lo que falta y, para cada píxel rellenado, da una **desviación estándar (σ)** que dice cuánto confiar en él. Los píxeles medidos nunca se modifican.
 
-- una **imagen reconstruida**,
-- un **mapa de incertidumbre por píxel**,
-- y señales claras sobre qué zonas son confiables y cuáles no deberían usarse para conclusiones científicas.
+## Resultados oficiales
 
-La idea central es combinar reconstrucción + incertidumbre + plausibilidad física.
+Las 122 imágenes enmascaradas del reto (AFM height 21, PFM amplitude 21, topography 51, KPFM 10, HAADF-STEM 19; 6 tipos de máscara) se puntuaron en el servidor oficial, que guarda la referencia oculta:
 
-## Problema
+| método | NRMSE ↓ | SSIM ↑ | Pearson ↑ | CRPS ↓ | Error de calibración ↓ | Cobertura 90 % (ideal 0,90) |
+|---|---|---|---|---|---|---|
+| v1 interpolación local + σ calibrada | 0,061 | 0,689 | 0,747 | 0,0335 | 0,039 | 0,892 |
+| **v2 structured (final)** | **0,057** | **0,698** | **0,778** | **0,0311** | **0,036** | **0,889** |
 
-En microscopía de exploración se pierden datos por causas comunes:
+Peor caso: escaneo detenido (`cutoff`), donde el método predice la continuación y su σ crece con la distancia. Detalle y modos de fallo en [WRITEUP.md](WRITEUP.md).
 
-- líneas omitidas para acelerar el escaneo,
-- escaneos interrumpidos antes de terminar,
-- defectos o suciedad en la punta,
-- píxeles/regiones dañadas o sin información.
+## Método (resumen)
 
-Esto afecta el análisis científico. El objetivo es recuperar información faltante de forma útil, pero también **explicitar la confianza** de la predicción.
+- **v1:** mezcla de cuatro interpoladores clásicos (direccional por bordes, lineal, dos promedios locales). La σ sale de su dispersión más la distancia al dato medido, y se **calibra por imagen** ocultando píxeles medidos con la misma forma que la máscara real.
+- **v2 `structured`:** cada imagen elige su estrategia por validación interna:
+  - escaneo detenido → predictor autorregresivo o lineal 2D a lo largo del barrido, con σ empírica según la distancia a la última línea;
+  - huecos → relleno en Fourier (continúa redes y texturas periódicas) mezclado con v1.
+- **Sin redes neuronales** y sin leer nunca los valores ocultos.
 
-## Datos del desafío
-
-Según la descripción oficial del desafío, el conjunto incluye **122 imágenes monocromáticas de 256×256**:
-
-| Modalidad      | Cantidad |
-|----------------|----------:|
-| AFM Height     | 21 |
-| PFM Amplitude  | 21 |
-| Topography     | 51 |
-| KPFM           | 10 |
-| HAADF-STEM     | 19 |
-| **Total**      | **122** |
-
-### Qué representa cada modalidad
-
-| Modalidad | Qué representa |
-|---|---|
-| AFM | Topografía de superficie a escala nanométrica |
-| PFM | Respuesta piezoeléctrica de materiales |
-| KPFM | Potencial de contacto / propiedades eléctricas superficiales |
-| Topography | Relieve y características de la superficie |
-| HAADF-STEM | Contraste de materiales en microscopía electrónica de transmisión de barrido |
-
-## Tipos de datos faltantes (máscaras)
-
-El sistema debe contemplar 6 patrones de pérdida:
-
-| Tipo | Descripción |
-|---|---|
-| Scan lines | Líneas completas de escaneo ausentes |
-| Random lines | Líneas aleatorias faltantes |
-| Large regions | Regiones grandes eliminadas |
-| Small holes | Pequeños agujeros dentro de la imagen |
-| Dropped pixels | Píxeles individuales perdidos |
-| Early stopped scans | Escaneos incompletos |
-
-## Entregables esperados
-
-1. **Imagen reconstruida** (relleno de regiones faltantes).
-2. **Mapa de incertidumbre** (media reconstruida + desviación estándar por píxel).
-3. **Reconstrucción físicamente plausible** (preservando estructuras como paredes de dominio, granos y patrones periódicos).
-4. **Documento breve** con método y limitaciones.
-
-## Enfoque propuesto
-
-La propuesta es construir un pipeline modular de reconstrucción probabilística:
+## Estructura
 
 ```text
-Imagen original
-      ↓
-Generador de máscaras / entrada con datos faltantes
-      ↓
-Modelo de reconstrucción
-      ↓
-Múltiples predicciones
-   ↙         ↘
-Media      Incertidumbre (std)
-   ↘         ↙
- Validación científica / métricas
-      ↓
- Visualización y exportación
+microrestore/
+├── frontend/   React 19 + Vite 8 + TypeScript + Tailwind 4 (web de demo)
+├── backend/    API REST en Node.js (Vercel) + algoritmos + scripts de evaluación
+│   ├── algorithms/inpainting.js   v1: interpolación y σ
+│   ├── algorithms/calibration.js  calibración de σ por validación interna
+│   ├── algorithms/structure.js    v2: cutoff (AR/2D) + relleno Fourier
+│   ├── scripts/official.js        descarga, reconstruye y puntúa en el servidor oficial
+│   └── scripts/export-official.js exporta mean/std/PNG por imagen
+├── output/imagenes_oficiales/     las 122 imágenes + nuestra media y σ (generado, ~140 MB)
+├── WRITEUP.md                     informe corto en inglés (método y fallos)
+├── RESULTADOS_OFICIALES.md        tablas completas en español
+├── DEMO.md                        guion de la demo de 3 minutos
+└── AGENTS.md                      contexto vivo del proyecto
 ```
 
-### Principios de diseño
+## Cómo ejecutarlo
 
-- **Reconstrucción multimodal:** soportar las 5 modalidades.
-- **Incertidumbre real:** la incertidumbre debe correlacionarse con el error.
-- **Consistencia física:** evitar reconstrucciones visualmente "lindas" pero físicamente inválidas.
-- **Generalización:** funcionar con distintos tipos de máscara.
+Requisitos: Node.js 24 o 26.
 
-### Stack tentativo
+**Backend (API local en http://127.0.0.1:3000):**
 
-| Componente | Tecnología propuesta |
-|---|---|
-| Frontend | React + Vite |
-| Backend | API de servicios (a definir por el equipo backend) |
-| ML | Python, PyTorch |
-| Imagen | NumPy, OpenCV, scikit-image |
-| Visualización | Matplotlib / componentes web |
-| Modelo base | U-Net (baseline) |
-| Incertidumbre | Ensembles o Monte Carlo Dropout |
-
-> Las tecnologías de ML/backend son propuestas de trabajo y pueden ajustarse según el avance del equipo.
-
-## Visión del producto web
-
-La app web (enfoque actual del equipo) permitirá:
-
-1. Cargar una imagen de microscopía.
-2. Seleccionar la modalidad.
-3. Definir o detectar la región faltante.
-4. Ejecutar la reconstrucción.
-5. Visualizar imagen original, máscara, reconstrucción y mapa de incertidumbre.
-6. Descargar resultados.
-7. Ver advertencias sobre regiones no confiables.
-
-Esto separa responsabilidades:
-
-- **Frontend:** interfaz y visualización (este repositorio, carpeta `frontend/`).
-- **Backend:** inferencia, procesamiento y endpoints (compañero de equipo).
-
-## Estado del proyecto
-
-**Estado actual:** fase inicial / setup.
-
-- [x] Frontend React + Vite creado (`frontend/`).
-- [x] Documentación base del proyecto (`README.md`, `AGENTS.md`).
-- [ ] Definición de MVP y contrato API frontend-backend.
-- [ ] UI funcional con datos mock.
-- [ ] Backend de inferencia.
-- [ ] Integración end-to-end.
-- [ ] Modelo baseline de reconstrucción.
-- [ ] Estimación de incertidumbre.
-- [ ] Validación y métricas.
-
-## Estructura del repositorio
-
-```text
-.
-├── AGENTS.md          # Contexto vivo para agentes/colaboradores
-├── README.md          # Este archivo
-└── frontend/          # Aplicación web React + Vite
-    ├── public/
-    ├── src/
-    ├── index.html
-    ├── package.json
-    └── vite.config.js
+```powershell
+cd backend
+npm ci
+npm start
 ```
 
-## Cómo ejecutar el frontend
+**Frontend (http://localhost:5173):**
 
-Requisitos: Node.js y npm instalados.
-
-```bash
+```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Comandos útiles:
+El frontend usa `VITE_API_URL` (ver `frontend/.env.example`; por defecto la API local).
 
-```bash
-npm run build    # build de producción
-npm run preview  # previsualizar build
-npm run lint     # lint con oxlint
+**Evaluación oficial y exportación (desde `backend/`):**
+
+```powershell
+npm run official -- --structured
 ```
 
-## Análisis operativo (resumen)
+```powershell
+npm run official:export
+```
 
-El reto exige reconstruir regiones faltantes en **122 imágenes monocanal 256×256** (AFM Height, PFM Amplitude, Topography, KPFM, HAADF-STEM) bajo **6 tipos de máscaras** (scan lines, random lines, large regions, small holes, dropped pixels, early stopped scans), entregando:
+**Comprobaciones:**
+- `npm test` en `backend/` (63 tests);
+- `npm run typecheck`, `npm run lint` y `npm run build` en `frontend/`.
 
-- imagen reconstruida **mean**,
-- mapa de incertidumbre por píxel **std** (calibrado),
-- reconstrucciones físicamente plausibles,
-- reporte corto con método y modos de fallo.
+## API
 
-**Estrategia de trabajo:** frontend y backend/ML en paralelo, con **contrato API congelado temprano** y **mocks** en frontend para no bloquear la UI.
-
-## División de responsabilidades
-
-| Área | Responsabilidades | Entregable clave |
+| Método | Ruta | Uso |
 |---|---|---|
-| Backend + ML | Dataset/máscaras, modelo probabilístico (mean+std), calibración y métricas, API FastAPI, inferencia batch | `/health`, `/samples`, `/predict`, `/metrics` + export mean/std |
-| Frontend | Selector de modalidad/máscara, visor comparativo, mapa de incertidumbre, trust filter, métricas | Demo web interactiva (reconstrucción + incertidumbre) |
+| GET | `/api/samples` | Catálogo de muestras de demostración (sintéticas) con miniatura |
+| POST | `/api/predict` | Reconstrucción + σ + métricas. `method`: `local` o `structured`; `format`: `base64`, `matrix` o `both`; admite imagen y máscara propias |
+| GET | `/api/benchmark` | Métricas agregadas por modalidad × máscara (muestras sintéticas) |
+| GET | `/api/cases` | Mejores y peores casos para la galería |
+| GET | `/api/health` | Estado del servicio |
 
-## Fases de desarrollo (con gates)
+Contrato y tipos: `frontend/src/services/microrestore.ts` y `backend/examples/frontend/README.md`.
 
-### Fase 0 — Setup y contrato (completada / en curso)
-- [x] Inicializar repo y frontend (React + Vite).
-- [x] Crear documentación base (`README.md`, `AGENTS.md`).
-- [x] Definir fases y MVP.
-- [ ] Congelar contrato API y mock.
-**Gate:** front y back conectados punta a punta con mock.
+## La web
 
-### Fase 1 — MVP punta a punta (siguiente)
-- [ ] Layout base + flujo de entrada (imagen/modalidad/tipo de daño).
-- [ ] 4 paneles: original/enmascarada, mean, std, error/placeholder.
-- [ ] Estados idle/cargando/éxito/error + mock API.
-- [ ] Advertencias de confianza y exportación básica.
-- [ ] Backend/ML: baseline mean+std conectado a `/predict`.
-**Gate:** se puede ejecutar un caso y ver reconstrucción + incertidumbre.
+- Elegir una muestra o subir una imagen (PNG/TIFF/NPY 256×256), con máscara generada (6 tipos) o propia.
+- Ver entrada, media, σ, error y máscara con zoom sincronizado.
+- Revisar métricas, avisos de confianza, el filtro por σ y el diagnóstico de error frente a σ.
+- Consultar el benchmark y la galería de aciertos y fallos.
+- Descargar PNG y JSON.
 
-### Fase 2 — Núcleo científico y calibración
-- [ ] Calibración de incertidumbre (cobertura 1σ/2σ, error vs std).
-- [ ] Fidelidad física por modalidad.
-- [ ] Trust filter y diagnóstico de calibración en UI.
-**Gate:** incertidumbre útil y calibrada.
+Las muestras de la web son **sintéticas** (las imágenes oficiales no incluyen referencia completa). Los resultados oficiales están arriba y en `output/`.
 
-### Fase 3 — Evaluación batch y casos de fallo
-- [ ] Inferencia 122x6 + export de resultados.
-- [ ] Benchmark por modalidad x máscara.
-- [ ] Galería de éxitos/fallos.
-**Gate:** entregables completos para jurado.
+## Equipo
 
-### Fase 4 — Reporte y demo
-- [ ] Write-up corto (método, calibración, fallos).
-- [ ] Demo de 3 minutos + video de respaldo.
-**Gate:** demo estable y reproducible.
+- Frontend: Edmilzon.
+- Backend y algoritmo: Juan Diego Romero.
 
-## MVP v0 (lo que vamos a construir primero)
+Contacto del reto: Aditya Raghavan (UTK), araghav@vols.utk.edu.
 
-**Incluye:**
-- Carga de imagen.
-- Selección de modalidad (AFM Height, PFM Amplitude, Topography, KPFM, HAADF-STEM).
-- Selección de tipo de dato faltante (scan lines, random lines, large regions, small holes, dropped pixels, early stopped scans).
-- Botón "Reconstruir" (simulado con mock).
-- Visualización en 4 paneles: Original / Máscara / Reconstrucción / Incertidumbre.
-- Mensajes de confianza/advertencia.
-- Descarga básica de resultados (mock).
+## Nota
 
-**No incluye (todavía):**
-- autenticación,
-- historial,
-- entrenamiento desde la web,
-- detección automática real de máscara,
-- métricas científicas reales en producción.
-
-## Equipo y roles (propuesto)
-
-| Área | Responsabilidad |
-|---|---|
-| Frontend | UI web, visualización, flujo de usuario |
-| Backend | API, orquestación de servicios, inferencia |
-| Machine Learning | Modelo de reconstrucción y optimización |
-| Computer Vision | Máscaras, pre/postprocesamiento, evaluación visual |
-| Incertidumbre | Calibración y generación de mapas de confianza |
-| Ciencia de materiales | Validación de plausibilidad física |
-
-## Referencias
-
-- Desafío 1.27 (repo oficial): https://github.com/KalininGroup/Mic-hackathon-2025/tree/main/Projects/1.27-trust-the-fill
-- Hackathon (Kalinin Group): https://github.com/KalininGroup/Mic-hackathon-2025
-- PyTorch: https://pytorch.org/docs/stable/index.html
-- U-Net (paper): https://arxiv.org/abs/1505.04597
-- MONAI: https://monai.io/
-- OpenCV: https://docs.opencv.org/
-
-## Contacto del desafío
-
-- **Aditya Raghavan** — University of Tennessee, Knoxville  
-- Email: araghav@vols.utk.edu
-
-## Nota importante
-
-Este proyecto trabaja con imágenes digitales del desafío (no requiere microscopio físico). Las reconstrucciones generadas por IA son **estimaciones** y no deben interpretarse como mediciones experimentales originales sin validación.
+Las reconstrucciones son **estimaciones**, no mediciones. Úsalas junto con su σ: donde σ es alta, el método está adivinando.

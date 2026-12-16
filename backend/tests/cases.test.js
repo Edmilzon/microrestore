@@ -72,3 +72,17 @@ test('La desviación está calibrada: cobertura global a 2σ cerca del 95 % y si
   assert.ok(report.metrics.coverage_2sigma>0.92&&report.metrics.coverage_2sigma<0.98,String(report.metrics.coverage_2sigma));
   for(const g of report.groups) assert.ok(g.metrics.coverage_2sigma>0.8,g.modality+' '+g.mask_type);
 });
+
+test('GET /api/benchmark incluye los resultados oficiales de las 122 imágenes',async()=>{
+  const data=await (await get('benchmark')).json();
+  assert.equal(data.official.image_count,122);
+  assert.equal(data.official.final_method,'structured');
+  for(const label of ['raw','calibrated','structured']){
+    const m=data.official.methods[label];
+    assert.equal(Object.keys(m.datasets).length,5);
+    for(const k of data.official.metrics) assert.ok(Number.isFinite(m.overall[k]),label+' '+k);
+  }
+  // El método final debe mejorar al de partida en error y CRPS.
+  assert.ok(data.official.methods.structured.overall.nrmse<data.official.methods.calibrated.overall.nrmse);
+  assert.ok(data.official.methods.structured.overall.crps<data.official.methods.raw.overall.crps);
+});

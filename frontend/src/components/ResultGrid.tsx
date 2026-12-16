@@ -4,7 +4,7 @@ import { pngSrc } from '../services/api'
 import { RESET_VIEW, zoomAt, type MapView, type Point } from '../services/view'
 import ZoomViewport, { type Tone } from './ZoomViewport'
 import { MASK_LABELS, MODALITY_LABELS, formatMetric, type RealMaskType } from '../services/labels'
-import { btn, focusRing } from './ui'
+import { focusRing } from './ui'
 
 function fmt(v: number): string {
   return Math.abs(v) >= 100 || (v !== 0 && Math.abs(v) < 0.001) ? v.toExponential(2) : v.toFixed(4)
@@ -27,73 +27,49 @@ interface PanelProps extends Sync {
   legend?: boolean
 }
 
-// Lado del mapa en pantallas grandes: dos filas deben caber en la altura disponible sin scroll.
-const SIDE = 'mx-auto w-full lg:w-[min(100%,calc((100dvh-22rem)/2))]'
+// Tres mapas por fila; en escritorio el lado también se limita para que dos filas quepan en la pantalla.
+const ITEM = 'w-full sm:w-[calc((100%-2rem)/3)] lg:w-[min(calc((100%-2rem)/3),calc((100dvh-18.5rem)/2))]'
+
+const TITLE_TONE: Record<Tone, string> = {
+  neutral: 'text-ink-50',
+  cool: 'text-signal',
+  hot: 'text-heat-400',
+}
 
 function MapPanel({ title, caption, src, scale, legend, name, tone, view, hover, onView, onHover }: PanelProps) {
   return (
-    <figure className="m-0 flex min-w-0 flex-col">
-      <div className={SIDE}>
+    <figure className={`m-0 ${ITEM}`}>
+      <div className="relative">
         <ZoomViewport src={src} alt={title} tone={tone} view={view} hover={hover} onView={onView} onHover={onHover} />
-        <figcaption className="mt-1.5 flex flex-col gap-0.5">
-          <span className="flex items-center justify-between gap-2">
-            <strong className="truncate font-display text-sm font-semibold text-ink-50" title={caption}>
-              {title}
-            </strong>
-            {src && (
-              <a
-                className={`shrink-0 rounded border border-ink-700 px-1.5 py-0.5 font-mono text-[0.65rem] text-ink-300 hover:border-signal hover:text-signal ${focusRing}`}
-                href={src}
-                download={`${name}.png`}
-                aria-label={`Descargar ${title} en PNG`}
-              >
-                PNG ↓
-              </a>
-            )}
+        <span
+          className={`pointer-events-none absolute bottom-2 left-2 rounded-md bg-ink-950/85 px-2 py-0.5 font-display text-xs font-semibold ${TITLE_TONE[tone]}`}
+        >
+          {title}
+        </span>
+        {src && (
+          <a
+            className={`absolute top-2 right-2 rounded-md bg-ink-950/85 px-1.5 py-0.5 font-mono text-[0.65rem] text-ink-200 hover:text-signal ${focusRing}`}
+            href={src}
+            download={`${name}.png`}
+            aria-label={`Descargar ${title} en PNG`}
+            title="Descargar PNG"
+          >
+            PNG ↓
+          </a>
+        )}
+      </div>
+      <figcaption className="mt-1.5 h-4">
+        {legend && scale ? (
+          <span className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 font-mono text-[0.65rem] text-ink-300">
+            <span>{fmt(scale.min)}</span>
+            <i aria-hidden="true" className="h-1.5 rounded-full bg-linear-to-r from-heat-900 via-heat-500 to-heat-300" />
+            <span>{fmt(scale.max)}</span>
           </span>
-          {legend && scale ? (
-            <span className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 font-mono text-[0.65rem] text-ink-300">
-              <span>{fmt(scale.min)}</span>
-              <i aria-hidden="true" className="h-1.5 rounded-full bg-linear-to-r from-heat-900 via-heat-500 to-heat-300" />
-              <span>{fmt(scale.max)}</span>
-            </span>
-          ) : (
-            <span className="truncate text-[0.7rem] text-ink-400">{caption}</span>
-          )}
-        </figcaption>
-      </div>
+        ) : (
+          <span className="block truncate text-[0.7rem] text-ink-400">{caption}</span>
+        )}
+      </figcaption>
     </figure>
-  )
-}
-
-function Summary({ result }: { result: Prediction }) {
-  const m = result.metrics
-  const rows: Array<[string, string]> = [
-    ['Modalidad', MODALITY_LABELS[result.modality ?? ''] ?? 'Sin especificar'],
-    ['Máscara', result.mask_type === 'custom' ? 'Propia' : MASK_LABELS[result.mask_type as RealMaskType]],
-    ['Faltante', `${(result.missing_fraction * 100).toFixed(1)} %`],
-    ['Estrategia', STRATEGY[result.strategy?.kind ?? ''] ?? (result.method === 'local' ? 'Interpolación local' : result.method)],
-    ['Error normalizado', formatMetric('rmse_normalized', m.rmse_normalized)],
-    ['Cobertura 2σ', formatMetric('coverage_2sigma', m.coverage_2sigma)],
-  ]
-  return (
-    <div className={`${SIDE} flex flex-col`}>
-      <div className="flex aspect-square flex-col justify-between rounded-lg border border-violet/40 bg-violet/5 p-3">
-        <p className="font-mono text-[0.65rem] tracking-widest text-violet uppercase">Resumen</p>
-        <dl className="m-0 flex flex-col gap-1.5">
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-2 border-b border-white/5 pb-1 last:border-0">
-              <dt className="text-[0.7rem] text-ink-300">{k}</dt>
-              <dd className="m-0 truncate text-right font-mono text-xs text-ink-50">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className={`text-[0.65rem] ${result.calibrated ? 'text-signal' : 'text-heat-400'}`}>
-          {result.calibrated ? '● σ calibrada' : '● σ sin calibrar'}
-          {result.synthetic ? ' · muestra sintética' : ''}
-        </p>
-      </div>
-    </div>
   )
 }
 
@@ -101,9 +77,42 @@ const STRATEGY: Record<string, string> = {
   local: 'Interpolación local',
   fourier: 'Relleno Fourier',
   blend: 'Local + Fourier',
-  cutoff: 'Extrapolación de barrido',
+  cutoff: 'Extrapolación del barrido',
   flat: 'Imagen plana',
 }
+
+function Chip({ label, value, tone = 'text-ink-50' }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="flex items-baseline gap-1.5 rounded-md border border-white/10 bg-ink-950/60 px-2.5 py-1">
+      <dt className="text-[0.68rem] text-ink-400">{label}</dt>
+      <dd className={`m-0 font-mono text-xs whitespace-nowrap ${tone}`}>{value}</dd>
+    </div>
+  )
+}
+
+// Resumen del caso en una sola franja, encima de los mapas.
+function Summary({ result }: { result: Prediction }) {
+  const m = result.metrics
+  const strategy = STRATEGY[result.strategy?.kind ?? ''] ?? (result.method === 'local' ? 'Interpolación local' : result.method)
+  return (
+    <dl className="m-0 flex flex-wrap items-center gap-1.5" aria-label="Resumen del resultado">
+      <Chip label="Modalidad" value={MODALITY_LABELS[result.modality ?? ''] ?? 'Sin especificar'} />
+      <Chip label="Máscara" value={result.mask_type === 'custom' ? 'Propia' : MASK_LABELS[result.mask_type as RealMaskType]} />
+      <Chip label="Faltante" value={`${(result.missing_fraction * 100).toFixed(1)} %`} />
+      <Chip label="Estrategia" value={strategy} tone="text-violet" />
+      {result.has_ground_truth && <Chip label="Error norm." value={formatMetric('rmse_normalized', m.rmse_normalized)} tone="text-signal" />}
+      {result.has_ground_truth && <Chip label="Cobertura 2σ" value={formatMetric('coverage_2sigma', m.coverage_2sigma)} tone="text-signal" />}
+      <Chip
+        label="σ"
+        value={result.calibrated ? 'calibrada' : 'sin calibrar'}
+        tone={result.calibrated ? 'text-signal' : 'text-heat-400'}
+      />
+      {result.synthetic && <Chip label="Muestra" value="sintética" tone="text-ink-300" />}
+    </dl>
+  )
+}
+
+const tool = `grid h-7 min-w-7 cursor-pointer place-items-center rounded-md border border-ink-600 bg-ink-800 px-2 text-sm text-ink-100 transition-colors hover:enabled:border-signal hover:enabled:text-signal disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`
 
 export default function ResultGrid({ result }: { result: Prediction }) {
   const s = result.scales
@@ -116,28 +125,28 @@ export default function ResultGrid({ result }: { result: Prediction }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={btn} onClick={() => setView((v) => zoomAt(v, v.k * 1.5, 0.5, 0.5))} aria-label="Acercar">
-          +
-        </button>
-        <button type="button" className={btn} onClick={() => setView((v) => zoomAt(v, v.k / 1.5, 0.5, 0.5))} aria-label="Alejar">
-          −
-        </button>
-        <button type="button" className={btn} onClick={() => setView(RESET_VIEW)} disabled={view.k === 1}>
-          Restablecer
-        </button>
-        <span className="rounded-md border border-ink-700 bg-ink-950/60 px-2.5 py-1.5 font-mono text-sm text-signal tabular-nums">
-          ×{view.k.toFixed(1)}
-        </span>
-        <span className="min-w-28 font-mono text-sm text-ink-200 tabular-nums" aria-live="off">
-          {px ? `x ${px.x}, y ${px.y}` : 'x –, y –'}
-        </span>
-        <p className="ml-auto text-[0.72rem] text-ink-400">Ctrl + rueda: zoom · arrastrar: mover · doble clic: restablecer · los mapas se mueven juntos</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Summary result={result} />
+        <div className="flex items-center gap-1.5" title="Ctrl + rueda: zoom · arrastrar: mover · doble clic: restablecer. Los mapas se mueven juntos.">
+          <button type="button" className={tool} onClick={() => setView((v) => zoomAt(v, v.k / 1.5, 0.5, 0.5))} aria-label="Alejar">
+            −
+          </button>
+          <span className="w-12 text-center font-mono text-xs text-signal tabular-nums">×{view.k.toFixed(1)}</span>
+          <button type="button" className={tool} onClick={() => setView((v) => zoomAt(v, v.k * 1.5, 0.5, 0.5))} aria-label="Acercar">
+            +
+          </button>
+          <button type="button" className={`${tool} text-xs`} onClick={() => setView(RESET_VIEW)} disabled={view.k === 1}>
+            Restablecer
+          </button>
+          <span className="w-24 text-right font-mono text-[0.7rem] text-ink-300 tabular-nums" aria-live="off">
+            {px ? `x ${px.x} · y ${px.y}` : 'x – · y –'}
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-3">
-        <MapPanel {...sync} tone="neutral" title="Entrada con huecos" caption="Lo medido; huecos en negro." src={pngSrc(result.masked_image)} name={`${base}-entrada`} />
-        <MapPanel {...sync} tone="cool" title="Reconstrucción (media)" caption="Valor más probable por píxel." src={pngSrc(result.mean_image)} name={`${base}-media`} />
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-3">
+        <MapPanel {...sync} tone="neutral" title="Entrada con huecos" caption="Lo medido; los huecos en negro." src={pngSrc(result.masked_image)} name={`${base}-entrada`} />
+        <MapPanel {...sync} tone="cool" title="Reconstrucción (media)" caption="Valor más probable en cada píxel." src={pngSrc(result.mean_image)} name={`${base}-media`} />
         <MapPanel
           {...sync}
           tone="hot"
@@ -159,7 +168,6 @@ export default function ResultGrid({ result }: { result: Prediction }) {
           name={`${base}-error`}
         />
         <MapPanel {...sync} tone="neutral" title="Máscara" caption="Blanco = dato faltante." src={pngSrc(result.mask_image)} name={`${base}-mascara`} />
-        <Summary result={result} />
       </div>
     </div>
   )

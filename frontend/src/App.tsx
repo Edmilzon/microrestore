@@ -134,7 +134,7 @@ export default function App() {
         <div className="mx-auto max-w-350 px-5">
           {view === 'home' && <Landing onView={setView} />}
 
-          <div hidden={view !== 'benchmark'} className="pt-4 pb-16">
+          <div hidden={view !== 'benchmark'} className="pt-4 pb-4">
             <Benchmark />
           </div>
 

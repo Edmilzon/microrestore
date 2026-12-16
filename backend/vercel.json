@@ -4,7 +4,7 @@
   "functions": {
     "api/samples.js": {"maxDuration": 60, "includeFiles": "data-public/index.json"},
     "api/predict.js": {"maxDuration": 60, "includeFiles": "data-public/**"},
-    "api/benchmark.js": {"maxDuration": 60, "includeFiles": "data-public/benchmark.json"},
+    "api/benchmark.js": {"maxDuration": 60, "includeFiles": "data-public/{benchmark,official}.json"},
     "api/cases.js": {"maxDuration": 60, "includeFiles": "data-public/**"},
     "api/gemini.js": {"maxDuration": 60},
     "api/reconstruction.js": {"maxDuration": 60},

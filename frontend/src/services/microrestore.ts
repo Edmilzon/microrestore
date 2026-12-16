@@ -176,6 +176,26 @@ export interface Benchmark extends Summary {
   groups: BenchmarkGroup[]
   cases?: Array<{ sample_id: string; modality: Modality; mask_type: Exclude<MaskType, 'custom'>; metrics: Metrics }>
   aggregation: Record<string, string>
+  // Resultados de las 122 imágenes oficiales puntuadas por el servidor del reto (null si no hay).
+  official?: Official | null
+}
+
+export type OfficialMetric = 'nrmse' | 'nmae' | 'psnr' | 'ssim' | 'pearson' | 'crps' | 'calib_error' | 'coverage_90' | 'unc_err_corr'
+export type OfficialScores = Record<OfficialMetric, number> & { n?: number }
+
+export interface OfficialMethod {
+  generated_at: string
+  overall: Record<OfficialMetric, number>
+  datasets: Record<string, { images: number; overall: OfficialScores; by_group: Record<string, OfficialScores> }>
+}
+
+export interface Official {
+  source: string
+  space: string
+  image_count: number
+  metrics: OfficialMetric[]
+  final_method: string
+  methods: Record<string, OfficialMethod>
 }
 
 export class ApiError extends Error {

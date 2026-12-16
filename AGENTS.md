@@ -64,7 +64,7 @@ microrestore/
 │   │   │   ├── ResultTabs                         # Resultado en pestañas (Mapas, Confianza, Métricas, Filtro σ, Diagnóstico), sin scroll
 │   │   │   ├── TrustFilter                        # Umbral de σ: resalta/oculta huecos poco fiables
 │   │   │   ├── ErrorDiagnostic, ErrorSigmaChart   # Error real vs σ por grupos
-│   │   │   ├── Benchmark, BenchmarkTable, CalibrationChart
+│   │   │   ├── Benchmark, OfficialResults, BenchmarkTable, CalibrationChart  # pestañas: oficiales (122 imágenes), modalidad × máscara, calibración
 │   │   │   └── ui.ts                              # Clases de Tailwind compartidas
 │   │   └── services/   # api, microrestore (cliente + tipos), labels, warnings, benchmark, trust, diagnostic, view, types
 │   ├── public/

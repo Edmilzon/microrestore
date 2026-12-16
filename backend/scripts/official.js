@@ -211,4 +211,22 @@ if (score) {
   console.log(`\n== promedio de ${done.length} datasets\n${METRICS.map(m => `${m.padEnd(13)}${fmt(summary.mean_over_datasets[m])}`).join('\n')}`)
 }
 writeFileSync(join(OUT_DIR, 'summary.json'), JSON.stringify(summary, null, 2))
+
+// Resumen oficial para la web (/api/benchmark lo devuelve en `official`). Solo con todos los datasets puntuados.
+if (score && datasets.length === DATASETS.length) {
+  const file = 'data-public/official.json'
+  const report = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : { methods: {} }
+  report.source = 'Servidor de puntuación del reto 1.27 (referencia oculta)'
+  report.space = SPACE
+  report.image_count = Object.values(summary.datasets).reduce((a, d) => a + d.images, 0)
+  report.metrics = METRICS
+  report.final_method = report.final_method ?? 'structured'
+  report.methods[label] = {
+    generated_at: summary.generated_at,
+    overall: summary.mean_over_datasets,
+    datasets: Object.fromEntries(Object.entries(summary.datasets).map(([k, d]) => [k, { images: d.images, overall: d.overall, by_group: d.by_group }]))
+  }
+  writeFileSync(file, JSON.stringify(report, null, 2))
+  console.log(`Resumen oficial actualizado en ${file}`)
+}
 console.log(`\nResultados en ${OUT_DIR}/`)

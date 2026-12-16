@@ -15,7 +15,7 @@ export default function CalibrationChart({ curve, title }: { curve: CurvePoint[]
 
   return (
     <figure className="m-0">
-      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label={`Curva de calibración: ${title}`} className="block h-auto w-full max-w-95">
+      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label={`Curva de calibración: ${title}`} className="mx-auto block h-auto w-full max-w-[min(100%,calc(100dvh-17rem))]">
         {TICKS.map((t) => (
           <g key={t}>
             <line x1={x(0)} x2={x(1)} y1={y(t)} y2={y(t)} className="stroke-ink-700" />

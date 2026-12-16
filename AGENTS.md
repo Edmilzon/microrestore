@@ -257,6 +257,8 @@ Base local: `http://127.0.0.1:3000`. Las cuatro rutas del frontend son públicas
 
 ## Convenciones de trabajo
 
+- GitHub Actions publica ambos proyectos al subir cambios a `main`. El permiso OIDC depende del nombre `.github/workflows/microrestore.yml`, la rama y el repositorio. Si cambia alguno, revisa la política en Vercel. Los tokens se generan durante la ejecución.
+
 - Mantener cambios pequeños y trazables.
 - No borrar trabajo ajeno sin revisar.
 - Si se cambia una decisión importante (API, estructura, flujo), actualizar este `AGENTS.md` y el `README.md`.

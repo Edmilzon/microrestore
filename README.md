@@ -13,7 +13,7 @@ La aplicación combina la colección oficial con el visor, la galería y la cali
 
 El visor solicita el método `structured` tanto para las 122 muestras como para archivos propios. Conserva la máscara de cada imagen del reto. La galería y el benchmark comparan la interpolación local sobre el 10 % de las mediciones reservadas. La API sigue usando `local` si se omite `method`.
 
-Para actualizar Vercel comprueba que el proyecto de cada servicio se vincule al repositorio y la rama que reciben los cambios. Las claves de producción deben permanecer en la configuración de Vercel. Evita incluir `.env`, archivos ZIP, respaldos o dependencias en el commit.
+Las claves de producción deben permanecer en la configuración de Vercel. Evita incluir `.env`, archivos ZIP, respaldos o dependencias en el commit.
 
 ## Resultados oficiales
 
@@ -33,6 +33,12 @@ Peor caso: escaneo detenido (`cutoff`), donde el método predice la continuació
   - escaneo detenido → predictor autorregresivo o lineal 2D a lo largo del barrido, con σ empírica según la distancia a la última línea;
   - huecos → relleno en Fourier (continúa redes y texturas periódicas) mezclado con v1.
 - **Sin redes neuronales** y sin leer nunca los valores ocultos.
+
+## Publicación automática
+
+Cada push a `main` inicia [el flujo de producción](.github/workflows/microrestore.yml). GitHub Actions prueba ambos proyectos y publica primero la API. Después de comprobar el catálogo, la galería y el benchmark, publica la web. Consulta [las ejecuciones](https://github.com/Edmilzon/microrestore/actions/workflows/microrestore.yml) para ver el resultado. Los cambios guardados solo en tu PC todavía no se publican.
+
+Vercel concede acceso temporal mediante OIDC a este flujo y a los dos proyectos de MicroRestore. Mantén los secretos del servidor en Vercel. Evita desplegar desde repositorios antiguos que aún estén vinculados a los mismos dominios.
 
 ## Desplegar en Vercel
 

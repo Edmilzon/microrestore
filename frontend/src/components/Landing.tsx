@@ -26,7 +26,7 @@ export default function Landing({ onView }: { onView: (v: View) => void }) {
           </p>
 
           <h1 className="mt-6 font-display text-4xl leading-[1.04] font-bold tracking-tight text-balance text-ink-50 md:text-6xl">
-            {tr('Reconstruye lo que falta. ', "Rebuild what's missing. ")}<span className="text-signal">{tr('Mide cuánto puedes fiarte.', 'Measure how far to trust it.')}</span>
+            {tr('Reconstruye lo que falta. ', "Rebuild what's missing. ")}<span className="text-signal">{tr('Cuantifica la fiabilidad de la reconstrucción.', 'Quantify how reliable the reconstruction is.')}</span>
           </h1>
 
           <p className="mt-6 max-w-[54ch] text-lg leading-relaxed text-ink-200">

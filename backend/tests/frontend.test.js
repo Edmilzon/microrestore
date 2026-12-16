@@ -8,7 +8,7 @@ import {TYPES} from '../algorithms/masks.js';
 
 for(const k of ['ALLOWED_ORIGIN','FRONT_PUBLIC','VERCEL','VERCEL_ENV','API_TOKEN','DATABASE_URL','GEMINI_API_KEY','NODE_ENV']) delete process.env[k];
 let server,url,client,index,sample_id;
-const keys=['rmse','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr'];
+const keys=['rmse','rmse_normalized','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr'];
 const run=()=>({sample_id});
 const upload=async()=>({image:'data:image/png;base64,'+(await readFile(new URL('../examples/referencias/lattice.png',import.meta.url))).toString('base64'),mask_type:'random_lines',mask_params:{percentage:20,seed:42}});
 const call=(data,origin='http://localhost:5173',headers={})=>fetch(url+'/api/predict',{method:'POST',
@@ -21,7 +21,7 @@ before(async()=>{
   sample_id=Object.values(index.samples).flat()[0].id;
 });
 after(()=>server.close());
-test('Interfaz de muestras, seis métricas, mapas y escalas',async()=>{
+test('Interfaz de muestras, siete métricas, mapas y escalas',async()=>{
   assert.equal(Object.keys(index.samples).length,5);
   assert.deepEqual(index.mask_types,TYPES);
   assert.equal(index.total,122);

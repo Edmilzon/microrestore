@@ -2,25 +2,11 @@
 
 MicroRestore reconstruye mediciones de microscopía y estima la incertidumbre en cada píxel faltante. La aplicación abre el catálogo del reto **Trust the Fill**. Desde el inicio se ven las 122 muestras con su máscara original. También puedes subir un archivo propio.
 
-## Preparar el commit en Windows
+## Integración
 
-1. En Vercel abre cada proyecto y revisa **Settings → Git → Connected Git Repository**. Comprueba también **Build and Deployment → Root Directory**.
-2. Descomprime el ZIP fuera del repositorio. Abre en VS Code tu copia local de GitHub, donde ya existe la carpeta oculta `.git`. Guarda antes tus cambios locales. Copia el contenido extraído, combina las carpetas por nombre y revisa las diferencias antes de confirmar. Conserva tus archivos locales `.env`.
-3. Si ambos proyectos usan el mismo repositorio y la misma rama, copia `backend/`, `frontend/`, `README.md` y `AGENTS.md` en la raíz. La carpeta `output/` conserva la guía original del equipo. Verifica que existan `backend/package.json`, `backend/reto-127/index.json` y `frontend/package.json` directamente en esas rutas.
-4. Si los repositorios son distintos, actualiza primero la carpeta del backend en su repositorio y después la del frontend en el suyo. Cada repositorio necesita su propio commit. Si el proyecto ya tiene su `package.json` en la raíz y Vercel tiene Root Directory vacío, copia el **contenido** de la carpeta correspondiente en esa raíz.
-5. Si copias los archivos sobre una versión anterior, retira los archivos de prueba con `node backend/scripts/retirar-pruebas.js` desde la raíz o `node scripts/retirar-pruebas.js` si ya estás en la carpeta del backend. Solo retira las 10 matrices de prueba, el índice, el informe y tres respuestas antiguas que coincidan exactamente con la versión de origen. Los archivos modificados se conservan y se identifican en la consola. El código nuevo solo lee la carpeta `reto-127/`.
-6. En **Control de código fuente** de VS Code revisa los archivos, prepara los cambios, confirma y haz push a la rama de producción. Para un repositorio compartido con las dos carpetas también puedes usar esta secuencia en la raíz.
+La aplicación combina la colección oficial con el visor, la galería y la calibración de incertidumbre. La pestaña **Galería** selecciona casos por su RMSE normalizado en mediciones reservadas y abre la muestra original en el visor. El error sobre los píxeles que faltaban desde el principio se evalúa en el servidor externo. Consulta los [resultados oficiales registrados por el equipo](RESULTADOS_OFICIALES.md).
 
-```powershell
-node backend/scripts/retirar-pruebas.js
-git status --short
-git add -A -- backend frontend README.md AGENTS.md
-git diff --cached --stat
-git commit -m "feat: usar solo las 122 muestras del reto y admitir imágenes a color"
-git push
-```
-
-Comprueba antes del commit que se incluyan los 244 archivos NPY, el índice y los cinco manifiestos. Evita subir el ZIP, claves, `.env`, `node_modules/`, `dist/` o `backend/outputs/`. Los archivos `.env.example` son plantillas sin credenciales. Antes de publicar los datos en un repositorio abierto, confirma con los organizadores las condiciones de redistribución.
+Para actualizar Vercel comprueba que el proyecto de cada servicio se vincule al repositorio y la rama que reciben los cambios. Las claves de producción deben permanecer en la configuración de Vercel. Evita incluir `.env`, archivos ZIP, respaldos o dependencias en el commit.
 
 ## Desplegar en Vercel
 
@@ -34,7 +20,7 @@ Configuración para el repositorio con ambas carpetas. Utiliza los dos proyectos
 | Proyecto | Variable de Production | Valor para los dominios actuales |
 | --- | --- | --- |
 | Backend | `ALLOWED_ORIGIN` | `https://microrestore-frontend.vercel.app` |
-| Backend | `FRONT_PUBLIC` | `true` para las tres rutas públicas de la interfaz |
+| Backend | `FRONT_PUBLIC` | `true` para las cuatro rutas públicas de la interfaz |
 | Frontend | `VITE_API_URL` | `https://microrestore-backend.vercel.app` como Config, sin añadir `/api` |
 
 Conserva los secretos existentes del backend. Para las rutas privadas configura `API_TOKEN` de al menos 32 caracteres solo en el servidor. Puedes generar uno con `npm run token` desde `backend/`. Si cambias una variable, vuelve a desplegar el proyecto correspondiente.

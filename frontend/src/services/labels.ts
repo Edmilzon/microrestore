@@ -39,6 +39,11 @@ interface MetricInfo {
 
 export const METRIC_INFO: Record<MetricKey, MetricInfo> = {
   rmse: { label: 'RMSE', hint: 'Error cuadrático medio en los huecos. Menor es mejor.', digits: 4 },
+  rmse_normalized: {
+    label: 'Error normalizado',
+    hint: 'RMSE dividido por el rango de la imagen. Comparable entre imágenes y modalidades. Menor es mejor.',
+    percent: true,
+  },
   ssim: { label: 'SSIM', hint: 'Similitud estructural con el original (0–1). Mayor es mejor.', digits: 3 },
   nll: { label: 'NLL', hint: 'Log-verosimilitud negativa gaussiana. Puede ser negativa; menor es mejor.', digits: 2 },
   coverage_1sigma: { label: 'Cobertura 1σ', hint: 'Fracción de huecos con error ≤ 1σ. Ideal ≈ 68 %.', percent: true },

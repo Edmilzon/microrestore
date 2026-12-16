@@ -15,20 +15,23 @@ export interface Catalog {
   width:256; height:256; mask_types:MaskType[];
 }
 export interface Metrics {
-  rmse:number|null; ssim:number|null; nll:number|null;
+  rmse:number|null; rmse_normalized:number|null; ssim:number|null; nll:number|null;
   coverage_1sigma:number|null; coverage_2sigma:number|null; error_std_corr:number|null;
 }
 export interface CurvePoint {sigma:number;expected:number;observed:number;}
 export type PredictionInput = ({sample_id:string;image?:never}|{image:ImageInput;sample_id?:never}) & {
   mask_type?:MaskType; mask_params?:MaskParams; mask?:ImageInput;
   modality?:Modality; has_ground_truth?:boolean; ground_truth?:ImageInput;
-  format?:'matrix'|'base64'; method?:'local';
+  format?:'matrix'|'base64'|'both'; method?:'local';
 };
 export interface Prediction<T=string> {
   sample_id:string|null; modality:Modality|null; synthetic:false|null; dataset?:string; mask_kind?:string;
   width:256;height:256;method:'local'|'hybrid';gemini_model:string|null;
   mask_type:MaskType;mask_params:MaskParams;missing:number;missing_fraction:number;
-  has_ground_truth:boolean;calibrated:false;format:'base64'|'matrix';mime_type:'image/png'|null;
+  has_ground_truth:boolean;calibrated:boolean;format:'base64'|'matrix'|'both';
+  calibration:{method:string;factor:number;samples:number;trials:number;applied:boolean}|null;
+  matrices?:Partial<Record<MapName,number[][]>>;
+  mime_type:'image/png'|null;
   masked_image:T;mean_image:T;std_image:T;mask_image:T;abs_error_image?:T;
   min:number;max:number;
   scales:Partial<Record<MapName,{min:number;max:number}>>;
@@ -46,9 +49,10 @@ export interface Benchmark extends Summary {
 }
 export interface MicroRestore {
   samples(signal?:AbortSignal):Promise<Catalog>;
+  cases(query?:{order?:'best'|'worst';limit?:number;modality?:Modality;mask_type?:Exclude<MaskType,'custom'>}, signal?:AbortSignal):Promise<{validation:'observed_holdout';total:number;cases:Array<Prediction<string>&{rank:number;held_pixels:number}>}>;
   benchmark(signal?:AbortSignal):Promise<Benchmark>;
   predict(input:PredictionInput & {format:'matrix'},signal?:AbortSignal):Promise<Prediction<number[][]>>;
-  predict(input:PredictionInput & {format?:'base64'},signal?:AbortSignal):Promise<Prediction<string>>;
+  predict(input:PredictionInput & {format?:'base64'|'both'},signal?:AbortSignal):Promise<Prediction<string>>;
   predict(input:PredictionInput|FormData,signal?:AbortSignal):Promise<Prediction<string|number[][]>>;
 }
 export function createMicroRestore(baseUrl?:string):MicroRestore;

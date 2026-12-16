@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {loadImage, loadMask} from './imageService.js';
 import {getRun,saveRun} from '../models/index.js';
 import {unpack,pack,hide,limits} from '../algorithms/preprocessing.js';
-import {reconstruct} from '../algorithms/inpainting.js';
+import {reconstructCalibrated} from '../algorithms/inpainting.js';
 import {evaluate} from '../algorithms/evaluation.js';
 import {proposeFill,modelName} from './geminiService.js';
 import {requireValue} from '../utils/errorHandler.js';
@@ -22,11 +22,11 @@ export async function runReconstruction({imageId,maskId,method='local',consent=f
   if(hybrid) requireValue(consent===true,'El método hybrid envía una imagen enmascarada y su máscara a Google. Para autorizarlo usa consent=true.');
   const {image,stencil,mask,incomplete,reference}=await inputs(imageId,maskId);
   const prior=hybrid?await proposeFill(incomplete,mask):null;
-  const {mean,sigma}=reconstruct(incomplete,mask,{prior});
+  const {mean,sigma,calibration}=reconstructCalibrated(incomplete,mask,{prior});
   const metrics={
     ...evaluate(reference,mean,sigma,mask),
     missing:mask.reduce((n,v)=>n+v,0), hasReference:!!reference,
-    calibrated:false, source:image.source, type:stencil.type, geminiModel:hybrid?modelName():null
+    calibrated:!hybrid && !!calibration?.applied, source:image.source, type:stencil.type, geminiModel:hybrid?modelName():null
   };
   const record={id:randomUUID(),imageId:image.id,maskId:stencil.id,method,createdAt:new Date().toISOString(),metrics};
   await saveRun({...record,mean:pack(mean),sigma:pack(sigma)});

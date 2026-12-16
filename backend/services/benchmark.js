@@ -8,6 +8,7 @@ export function benchmark() {
     const report = JSON.parse(readFileSync(new URL('../reto-127/benchmark.json', import.meta.url), 'utf8'));
     if (report.validation !== 'observed_holdout' || report.synthetic !== false ||
         report.sample_count !== 122 || report.case_count !== report.sample_count ||
+        !Array.isArray(report.cases) || report.cases.length !== report.case_count ||
         !report.groups?.length || !report.metrics || !report.held_pixels) throw Error();
     return report;
   } catch {

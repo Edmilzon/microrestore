@@ -15,7 +15,7 @@ test('El contrato sin referencia no inventa valores ni una curva', () => {
   const result = diagnostics(null, image(), image(), mask);
   assert.deepEqual(result, {
     metrics: {
-      rmse: null, ssim: null, nll: null, coverage_1sigma: null,
+      rmse: null, rmse_normalized: null, ssim: null, nll: null, coverage_1sigma: null,
       coverage_2sigma: null, error_std_corr: null
     },
     calibration_curve: [], sigma_floor: null

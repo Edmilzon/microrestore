@@ -83,7 +83,7 @@ export function diagnostics(reference, mean, sigma, mask) {
   if (reference == null) {
     return {
       metrics: {
-        rmse: null, ssim: null, nll: null, coverage_1sigma: null,
+        rmse: null, rmse_normalized: null, ssim: null, nll: null, coverage_1sigma: null,
         coverage_2sigma: null, error_std_corr: null
       },
       calibration_curve: [], sigma_floor: null
@@ -118,6 +118,8 @@ export function diagnostics(reference, mean, sigma, mask) {
   return {
     metrics: {
       rmse,
+      // RMSE dividido por el rango de la referencia: comparable entre imágenes y modalidades.
+      rmse_normalized: Number.isFinite(range) && range > 0 && Number.isFinite(rmse) ? rmse / range : null,
       ssim: localSsim(reference, mean, mask, range),
       nll: floor != null && Number.isFinite(nll) ? nll : null,
       coverage_1sigma: curve[4].observed,

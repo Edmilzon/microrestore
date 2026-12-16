@@ -12,6 +12,7 @@ export function badness(key: MetricKey, value: number | null | undefined, row: A
   const ideal = IDEAL[key]
   if (ideal !== undefined) return clamp(Math.abs(value - ideal) / 0.2)
   if (key === 'ssim' || key === 'error_std_corr') return clamp(1 - value)
+  if (key === 'rmse_normalized') return clamp(value / 0.2)
   // rmse, nll: menor es mejor, comparado dentro de la fila
   const vals = row.filter((v): v is number => v != null)
   const min = Math.min(...vals)

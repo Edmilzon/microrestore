@@ -13,8 +13,9 @@ import download from './api/download.js';
 import samples from './api/samples.js';
 import predict from './api/predict.js';
 import benchmark from './api/benchmark.js';
+import cases from './api/cases.js';
 
-const routes = {samples,predict,benchmark,health,images,masks,reconstruction,gemini,history,metrics,download};
+const routes = {samples,predict,benchmark,cases,health,images,masks,reconstruction,gemini,history,metrics,download};
 
 export function startServer(port=3000) {
   const server=http.createServer(async (req,res)=>{

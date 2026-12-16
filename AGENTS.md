@@ -20,7 +20,7 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] Documentación base creada (`AGENTS.md`, `README.md`).
 - [x] Fases de desarrollo y MVP definidos.
 - [x] Análisis operativo del equipo revisado y documentado (con ajustes de realismo).
-- [x] Backend Node.js de Juan Diego Romero con 66 pruebas locales.
+- [x] Backend Node.js de Juan Diego Romero con 73 pruebas locales.
 - [x] El único catálogo público es el del reto 1.27. Se incluye una copia de sus miniaturas en `frontend/public/reto-127/index.json`.
 - [x] Cliente y tipos en `frontend/src/services/` y ejemplos de integración en `backend/examples/frontend/`.
 - [x] Baseline de reconstrucción con mean + std (interpolación clásica, sin red neuronal).
@@ -30,14 +30,14 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] **Fase 2 del frontend completa:** filtro de confianza, diagnóstico error vs σ y zoom/pan sincronizado entre los 5 mapas (con cruz de píxel compartida).
 - [x] **Rediseño visual** oscuro con navbar, hero animado y paleta violeta/cian/naranja (frío = media reconstruida, cálido = incertidumbre), sin efectos neón.
 - [x] Verificados el catálogo integrado, el respaldo por API, la subida de archivos, el reconocimiento de vistas y CORS. Queda comprobar el despliegue.
-- [x] Pendientes de calibración, despliegue y galería registrados en `frontend/apis_faltantes.md`.
+- [x] Galería ordenada por RMSE normalizado en los píxeles reservados. Permite abrir el ID original en el visor y seleccionar modalidad y máscara al subir archivos.
 - [x] Incorporadas las 122 mediciones enmascaradas en `backend/reto-127/`. Retirado el catálogo de prueba anterior.
 - [x] Los controles para simular máscaras se reservan para los archivos completos. Un NPY con NaN se reconstruye en sus huecos.
-- [ ] Calibrar la std con datos reales (hoy la API responde `calibrated: false`).
+- [x] Implementada la calibración interna de σ por geometría. La API informa si el ajuste pudo aplicarse. Se conserva el informe de evaluación del equipo en `RESULTADOS_OFICIALES.md` y su programa `npm run official`.
 - [ ] (Opcional) Modelo ML (U-Net + MC Dropout / ensembles) para comparar con el baseline.
 - [x] Actualizada la guía de integración y despliegue en `README.md`.
 
-**Trabajo pendiente**. Revisar el nuevo catálogo tras el despliegue, evaluar externamente las predicciones del reto y seguir con la calibración y la galería de aciertos y fallos.
+**Trabajo pendiente**. Revisar en Vercel el nuevo catálogo, la galería y el visor. Los resultados oficiales del equipo se mantienen separados de las métricas locales.
 
 ## Estructura del repositorio
 
@@ -66,7 +66,7 @@ microrestore/
 │   ├── public/
 │   └── package.json    # scripts: dev, build (tsc + vite), typecheck, lint
 └── backend/               # API REST en Node.js (desplegable en Vercel)
-    ├── api/               # 11 funciones REST (una por ruta) que ejecuta Vercel
+    ├── api/               # 12 funciones REST (una por ruta) que ejecuta Vercel
     ├── algorithms/        # Máscaras, interpolación, inpainting, incertidumbre, métricas, diagnósticos
     ├── services/          # predict, catálogo, benchmark, reconstrucción, Gemini, exportación ZIP
     ├── controllers/       # Manejo HTTP de rutas privadas
@@ -76,7 +76,7 @@ microrestore/
     ├── reto-127/          # 122 pares de NPY, cinco manifiestos y un índice con miniaturas
     ├── database/          # schema.sql (4 tablas) y seed.sql
     ├── scripts/           # demo, demo:front, lote, catalog, benchmark, init-db, token
-    ├── tests/             # node:test (66 pruebas)
+    ├── tests/             # node:test (73 pruebas)
     ├── examples/          # Ejemplos de salida, Postman y kit del frontend (examples/frontend/)
     ├── server.js          # Servidor local (solo 127.0.0.1 / localhost)
     ├── vercel.json        # Archivos requeridos por cada función
@@ -100,7 +100,7 @@ microrestore/
 
 ### Método de reconstrucción (`algorithms/inpainting.js`, `uncertainty.js`)
 - **Media:** combinación de cuatro estimadores clásicos: 55 % interpolación direccional (menor contraste / bordes), 25 % lineal en 4 ejes, 15 % promedio local cercano, 5 % promedio local amplio. Los píxeles observados conservan su valor exacto.
-- **Desviación (std):** dispersión entre los cuatro estimadores + penalización heurística por distancia al dato visible (escala 16 px, sin calibrar) + un mínimo por grupo obtenido ocultando ~10 % de los datos visibles (validación interna). En píxeles observados std = 0.
+- **Desviación estimada**. Combina dispersión de interpoladores, distancia y un mínimo interno. La calibración `geometry-holdout` desplaza el patrón de ausencia sobre otras mediciones y ajusta la escala de σ cuando hay suficientes datos. La σ en las mediciones es cero.
 - **Métricas** (solo en píxeles ocultos y cuando hay referencia): RMSE, SSIM (gaussiana 11×11, σ=1.5), NLL gaussiana, cobertura 1σ y 2σ, correlación de Pearson error-std. Sin referencia son `null` (no convertir a 0).
 - **Validación local**. Se ocultan píxeles observados por muestra con semilla fija. El error se calcula solo en la reserva. La puntuación del reto requiere el evaluador externo.
 
@@ -116,7 +116,7 @@ npm run demo:front   # prueba las 3 rutas del frontend y guarda salidas en outpu
 
 Usa `POST /api/predict` con `{"sample_id":"afm_height_0000"}`, opcionalmente con `"format":"matrix"`. El resultado incluye `mask_kind` y `has_ground_truth: false`. Se omite el mapa de error y las métricas son nulas.
 
-Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas por defecto (`FRONT_PUBLIC=true`). En producción configurar `ALLOWED_ORIGIN` con la URL del frontend.
+Base local: `http://127.0.0.1:3000`. Las cuatro rutas del frontend son públicas por defecto (`FRONT_PUBLIC=true`). En producción configurar `ALLOWED_ORIGIN` con la URL del frontend.
 
 | Método | Ruta | Uso en el frontend |
 |---|---|---|
@@ -124,7 +124,8 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 | GET | `/api/samples` | 122 muestras agrupadas por modalidad con miniaturas PNG de 96 × 96 |
 | POST | `/api/predict` | Visor: reconstrucción + incertidumbre + métricas + curva de calibración. No guarda historial |
 | GET | `/api/benchmark` | Dashboard: 30 grupos (modalidad × máscara), métricas agregadas y curva global de 13 puntos |
-| GET | `/api/health` | Estado del servicio (comprueba Neon; puede avisar aunque las 3 rutas funcionen) |
+| GET | `/api/cases` | Galería sobre mediciones reservadas, entre uno y seis casos por petición |
+| GET | `/api/health` | Estado del servicio (comprueba Neon; puede avisar aunque las 4 rutas funcionen) |
 
 **Identificadores:**
 - Modalidades: `afm_height`, `pfm_amplitude`, `topography`, `kpfm`, `haadf_stem`.
@@ -134,7 +135,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 
 **Integración frontend:**
 - El cliente y sus tipos viven en `frontend/src/services/microrestore.ts` (copia adaptada del kit del backend; lanza `ApiError` con `status`). `services/api.ts` crea el cliente con `VITE_API_URL`.
-- Para las herramientas de incertidumbre se hace una segunda llamada a `POST /api/predict` con `format: "matrix"` (mismos parámetros y semilla), porque ese formato no devuelve PNG. Propuesta de `format: "both"` en `apis_faltantes.md`.
+- La interfaz pide PNG y matrices juntos con `format: "both"`. Las matrices normalizadas alimentan las herramientas de incertidumbre con las escalas de la misma respuesta.
 - `createMicroRestore(baseUrl)` expone `samples()`, `predict(input)`, `benchmark()`; `pngSrc()` agrega el prefijo `data:image/png;base64,`.
 - Para desarrollo inicia la API desde `backend/` con `npm start`. La interfaz permite explorar las miniaturas también mientras la API arranca.
 - Ocultar el panel de error si `abs_error_image` no viene. Multiplicar coberturas × 100 para porcentajes. Los colores de `std_image` son relativos a cada mapa: mostrar `scales` como leyenda y no comparar colores entre mapas.
@@ -193,7 +194,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 - [x] `npm run export:official` genera media y desviación estándar en la escala de las mediciones. Pendiente de puntuación externa.
 - [ ] Documentar modos de fallo con ejemplos.
 - [x] Front: vista benchmark global (modalidad × máscara) desde `/api/benchmark`.
-- [ ] Front: galería éxito vs fallo (resultados precalculados).
+- [x] Galería por modalidad y tipo de máscara con filtros de mejor y peor error local.
 **Gate:** benchmark completo y exportable para demo/reporte.
 
 ### Fase 4 — Reporte, pulido y demo
@@ -269,7 +270,7 @@ Base local: `http://127.0.0.1:3000`. Las tres rutas del frontend son públicas p
 1. Comprobar los repositorios y las variables de cada proyecto en Vercel antes de desplegar.
 2. Equipo: revisar la interfaz en el navegador (diseño, zoom/pan, filtro de confianza) y reportar ajustes.
 3. Probar frontend contra el dominio de Vercel.
-4. Frontend Fase 3: galería éxito vs fallo (necesita ruta nueva o llamadas a `/api/predict` por caso).
+4. Revisar la galería y el ajuste de incertidumbre en el entorno de producción.
 5. Revisar las predicciones del reto y evaluarlas en el servidor oficial si el equipo decide enviarlas.
 6. Fase 4: reporte corto, demo de 3 minutos y video de respaldo.
 

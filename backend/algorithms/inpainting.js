@@ -1,13 +1,15 @@
 import { SIZE } from './masks.js';
 import { makeInterpolator } from './interpolation.js';
 import { combine, estimateFloor } from './uncertainty.js';
+import { calibrationFactor } from './calibration.js';
 
 /**
  * Matrices planas por filas, de 256 × 256 píxeles. El algoritmo no accede
  * a valores de la imagen en las posiciones con máscara 1, ni para normalizar.
- * Devuelve la media y la desviación estimada en las unidades de entrada.
+ * Devuelve la media y la desviación estimada en las unidades de entrada,
+ * sin calibrar. Para usar el resultado en la API llama a reconstruct().
  */
-export function reconstruct(pixels, mask, { prior = null } = {}) {
+export function reconstructRaw(pixels, mask, { prior = null } = {}) {
   if (pixels?.length !== SIZE || mask?.length !== SIZE || (prior !== null && prior?.length !== SIZE))
     throw new RangeError('La imagen, la máscara y la sugerencia deben ser de 256 × 256.');
 
@@ -45,5 +47,25 @@ export function reconstruct(pixels, mask, { prior = null } = {}) {
     mean[i] = Math.max(lo, Math.min(hi, lo + range * estimate.mean));
     sigma[i] = range * Math.max(estimate.sigma, floor(estimate.sigma));
   }
+  return { mean, sigma };
+}
+
+/**
+ * Reconstrucción con la desviación calibrada. Devuelve { mean, sigma, calibration } con
+ * calibration = { factor, samples, trials, applied, method }, o null si calibrate=false.
+ */
+export function reconstructCalibrated(pixels, mask, { prior = null, calibrate = true } = {}) {
+  const result = reconstructRaw(pixels, mask, { prior });
+  if (!calibrate) return { ...result, calibration: null };
+  const calibration = calibrationFactor(pixels, mask, (p, m) => reconstructRaw(p, m));
+  if (calibration.applied) {
+    for (let i = 0; i < SIZE; i++) if (mask[i]) result.sigma[i] *= calibration.factor;
+  }
+  return { ...result, calibration };
+}
+
+/** Igual que reconstructCalibrated pero solo con { mean, sigma }. */
+export function reconstruct(pixels, mask, options = {}) {
+  const { mean, sigma } = reconstructCalibrated(pixels, mask, options);
   return { mean, sigma };
 }

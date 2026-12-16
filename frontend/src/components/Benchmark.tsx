@@ -57,7 +57,8 @@ export default function Benchmark() {
       </section>
     )
 
-  const metrics = METRIC_KEYS.filter((key) => data.metrics[key] != null)
+  // La intensidad de las cinco modalidades puede expresarse en unidades distintas.
+  const metrics = METRIC_KEYS.filter((key) => key !== 'rmse' && data.metrics[key] != null)
   const curve = selected ? selected.calibration_curve : data.calibration_curve
   const curveTitle = selected
     ? `${MODALITY_LABELS[selected.modality] ?? selected.modality} · ${MASK_LABELS[selected.mask_type] ?? selected.mask_type}`
@@ -91,7 +92,7 @@ export default function Benchmark() {
           })}
         </dl>
         <p className={`mt-3 ${muted} ${small}`}>
-          El RMSE y la NLL usan el rango de intensidades que quedó visible en cada imagen.
+          El error normalizado y la NLL usan el rango de intensidades visible en cada imagen tras ocultar la reserva.
           La similitud estructural (SSIM) requiere la referencia completa y queda fuera de esta validación.
         </p>
       </section>
@@ -113,7 +114,7 @@ export default function Benchmark() {
           </div>
           <BenchmarkTable groups={data.groups} metric={metric} selected={selected} onSelect={setSelected} />
           <p className={`mt-3 ${muted} ${small}`}>
-            El verde azulado indica un mejor resultado y el naranja, uno peor. La cobertura se compara con el 68 % y el 95 %. Para RMSE y NLL los colores se comparan dentro de cada fila.
+            El verde azulado indica un mejor resultado y el naranja, uno peor. La cobertura se compara con el 68 % y el 95 %. El error normalizado se expresa como porcentaje del rango visible. La NLL se compara dentro de cada fila.
           </p>
         </section>
 

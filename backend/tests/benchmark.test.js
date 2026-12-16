@@ -1,12 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateCases, reserveObserved, scoreHeld } from '../scripts/benchmark.js';
+import { aggregateCases } from '../scripts/benchmark.js';
+import { reserveObserved, scoreHeld } from '../algorithms/holdout.js';
 import { benchmark } from '../services/benchmark.js';
 import { officialCatalog, loadOfficialSample } from '../services/official.js';
 import { TYPES } from '../algorithms/masks.js';
 import { reconstruct } from '../algorithms/inpainting.js';
 
-const names = ['rmse','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr'];
+const names = ['rmse','rmse_normalized','ssim','nll','coverage_1sigma','coverage_2sigma','error_std_corr'];
 const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-10 * Math.max(1,Math.abs(b)), a + ' ≠ ' + b);
 
 test('Al promediar por caso conserva los ceros, omite nulos y registra las cantidades válidas', () => {
@@ -103,14 +104,16 @@ test('Las métricas ignoran huecos y valores fuera de la reserva, con escala del
   const reference = [3, 7, NaN, 1, 5];
   const prediction = { mean:[2,3,NaN,NaN,NaN], sigma:[1,2,NaN,NaN,NaN] };
   const { metrics } = scoreHeld(reference, prediction, split);
-  near(metrics.rmse,Math.sqrt((0.25 ** 2 + 1) / 2));
+  near(metrics.rmse,Math.sqrt((1 + 4 ** 2) / 2));
+  near(metrics.rmse_normalized,Math.sqrt((0.25 ** 2 + 1) / 2));
   near(metrics.nll,0.5 * (Math.log(2 * Math.PI) + Math.log(0.25 * 0.5) + 2.5));
   assert.equal(metrics.ssim,null);
   near(metrics.error_std_corr,1);
   near(metrics.coverage_1sigma,0.5);
   near(metrics.coverage_2sigma,1);
   const noScale = scoreHeld(reference, prediction, { ...split, input:[NaN,NaN,NaN,1,1] });
-  assert.equal(noScale.metrics.rmse,null);
+  assert.equal(noScale.metrics.rmse_normalized,null);
+  near(noScale.metrics.rmse,metrics.rmse);
   assert.equal(noScale.metrics.nll,null);
 });
 

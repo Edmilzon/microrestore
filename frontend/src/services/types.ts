@@ -7,5 +7,5 @@ export type Source =
   | { kind: 'sample'; sample: Sample }
   | { kind: 'file'; file: File; name: string }
 
-export type View = 'viewer' | 'benchmark'
+export type View = 'viewer' | 'benchmark' | 'gallery'
 export type LoadState = 'loading' | 'ready' | 'error'

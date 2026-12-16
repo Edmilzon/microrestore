@@ -1,4 +1,4 @@
-import type { Catalog, Sample } from '../services/microrestore'
+import type { Catalog, Modality, Sample } from '../services/microrestore'
 import type { InputMode, Source } from '../services/types'
 import { MODALITY_LABELS, MASK_LABELS, MASK_HINTS, MASK_TYPES, type RealMaskType } from '../services/labels'
 import { btnPrimary, control, field, fieldLabel, focusRing, h2, linkBtn, muted, panel, small } from './ui'
@@ -21,6 +21,10 @@ interface Props {
   running: boolean
   checking: boolean
   recognizedName: string
+  modality: Modality | ''
+  onModality: (value: Modality | '') => void
+  ownMask: File | null | undefined
+  onOwnMask: (value: File | null | undefined) => void
 }
 
 const modes: { id: InputMode; name: string }[] = [
@@ -126,9 +130,15 @@ export default function InputPanel({
   running,
   checking,
   recognizedName,
+  modality,
+  onModality,
+  ownMask,
+  onOwnMask,
 }: Props) {
   const file = source.kind === 'file' ? source.file : null
   const invalidSize = file && (file.size === 0 || file.size > 3 * 1024 ** 2)
+  const maskEnabled = mode === 'file' && ownMask !== undefined
+  const maskTooLarge = file && ownMask && file.size + ownMask.size > 3 * 1024 ** 2
   const id = file?.name.toLowerCase().match(/^(.+)(?:\.png|__(?:mask|masked)\.npy)$/)?.[1]
   const suggested = id && catalog ? Object.values(catalog.samples).flat().find((s) => s.id === id) : null
 
@@ -208,7 +218,47 @@ export default function InputPanel({
         <p className={`mb-4 ${muted}`} role="status">Cargando catálogo…</p>
       )}
 
-      {mode === 'file' && (
+      {file && (
+        <div className={field}>
+          <label className={fieldLabel} htmlFor="upload-modality">Modalidad de la imagen</label>
+          <select id="upload-modality" className={control} value={modality} onChange={(e) => onModality(e.target.value as Modality | '')}>
+            <option value="">Sin especificar</option>
+            {Object.entries(MODALITY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+          <label className={`mt-1 flex items-start gap-2 ${small}`}>
+            <input
+              type="checkbox"
+              checked={maskEnabled}
+              className={`mt-0.5 accent-signal ${focusRing}`}
+              onChange={(e) => onOwnMask(e.target.checked ? null : undefined)}
+            />
+            <span>Mi imagen ya tiene huecos y subo su máscara</span>
+          </label>
+          {maskEnabled && (
+            <>
+              <input
+                id="upload-mask"
+                type="file"
+                aria-label="Máscara de la imagen"
+                aria-describedby="mask-help"
+                accept=".png,.tif,.tiff,.npy"
+                className={`${control} min-w-0 text-sm file:mr-3 file:rounded file:border-0 file:bg-ink-700 file:px-2 file:py-1 file:text-ink-100`}
+                onChange={(e) => onOwnMask(e.target.files?.[0] ?? null)}
+              />
+              <p id="mask-help" className={`${muted} ${small}`}>
+                Usa PNG o TIFF monocanal o NPY de 256 × 256. Negro o 0 indica mediciones y blanco o 1 indica huecos.
+                Para que coincidan los píxeles, evita fotos de otro tamaño o con rotación EXIF.
+                Prepara la imagen y la máscara con el mismo tamaño y orientación.
+              </p>
+              {maskTooLarge && <p role="alert" className={`text-heat-600 ${small}`}>El máximo es 3 MiB entre los dos archivos.</p>}
+              {ownMask?.size === 0 && <p role="alert" className={`text-heat-600 ${small}`}>El archivo de máscara está vacío.</p>}
+            </>
+          )}
+        </div>
+      )}
+      {mode === 'file' && !maskEnabled && (
         <>
           <div className={field}>
             <label className={fieldLabel} htmlFor="mask-type">Máscara para imágenes completas</label>
@@ -241,15 +291,16 @@ export default function InputPanel({
                 type="number"
                 min="0"
                 step="1"
+                max="4294967295"
                 value={seed}
                 className={control}
-                onChange={(e) => onSeed(Math.max(0, Math.floor(Number(e.target.value) || 0)))}
+                onChange={(e) => onSeed(Math.max(0, Math.min(4294967295, Math.floor(Number(e.target.value) || 0))))}
               />
             </div>
           </div>
         </>
       )}
-      <button type="button" className={btnPrimary} onClick={onRun} disabled={running || checking || source.kind === 'none' || !!invalidSize}>
+      <button type="button" className={btnPrimary} onClick={onRun} disabled={running || checking || source.kind === 'none' || !!invalidSize || (maskEnabled && (!ownMask?.size || !!maskTooLarge))}>
         {running ? 'Reconstruyendo…' : 'Reconstruir'}
       </button>
     </section>

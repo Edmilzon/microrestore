@@ -16,10 +16,15 @@ export function buildWarnings(r: Prediction): Warning[] {
       text: 'Los organizadores del reto 1.27 conservan la referencia completa. El servidor oficial evalúa la media y la desviación estándar de los píxeles faltantes. Esta vista solo muestra la reconstrucción local.',
     })
   }
-  if (r.calibrated === false) {
+  if (r.calibrated) {
+    out.push({
+      level: 'info',
+      text: 'La calibración interna copia la forma de los huecos sobre zonas medidas y ajusta σ según el error observado. Una validación independiente permite comprobar su precisión.',
+    })
+  } else {
     out.push({
       level: 'warn',
-      text: 'La incertidumbre aún no está calibrada con datos reales. Úsala para comparar zonas de una misma imagen.',
+      text: 'La incertidumbre de esta reconstrucción no está calibrada. Úsala para comparar zonas de una misma imagen.',
     })
   }
   if (r.missing_fraction > 0.4) {

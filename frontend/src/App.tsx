@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, API_URL } from './services/api'
-import { ApiError, type Catalog, type Sample, type ImageRequest, type Prediction } from './services/microrestore'
+import { ApiError, type Catalog, type Sample, type Modality, type Prediction } from './services/microrestore'
 import { MODALITY_LABELS, type RealMaskType } from './services/labels'
 import { loadCatalog, predictionInput, recognizePreview } from './services/catalog'
 import type { InputMode, Source, View } from './services/types'
@@ -11,17 +11,18 @@ import MetricsPanel from './components/MetricsPanel'
 import TrustPanel from './components/TrustPanel'
 import UncertaintyTools from './components/UncertaintyTools'
 import Benchmark from './components/Benchmark'
+import Gallery from './components/Gallery'
 import Hero from './components/Hero'
 import { btn, h2, muted, panel, small } from './components/ui'
 
 type RunState =
   | { status: 'idle' | 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'success'; result: Prediction; input: ImageRequest }
+  | { status: 'success'; result: Prediction }
 
 function downloadJson(result: Prediction) {
-  // Se omiten las imágenes en base64 para que el JSON sea legible.
-  const rest = Object.fromEntries(Object.entries(result).filter(([k]) => !k.endsWith('_image')))
+  // Se omiten las imágenes y matrices para que el JSON sea legible.
+  const rest = Object.fromEntries(Object.entries(result).filter(([k]) => !k.endsWith('_image') && k !== 'matrices'))
   const blob = new Blob([JSON.stringify(rest, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -88,6 +89,9 @@ export default function App() {
   const [attempt, setAttempt] = useState(0)
   const [selected, setSelected] = useState<Sample | null>(null)
   const [upload, setUpload] = useState<File | null>(null)
+  const [modality, setModality] = useState<Modality | ''>('')
+  // undefined usa la máscara generada. null espera la máscara propia elegida por el usuario.
+  const [ownMask, setOwnMask] = useState<File | null | undefined>(undefined)
   const [recognizedName, setRecognizedName] = useState('')
   const [checkedUpload, setCheckedUpload] = useState<File | null>(null)
   const checking = !!(upload && upload !== checkedUpload && !catalogError && view === 'viewer' &&
@@ -132,6 +136,8 @@ export default function App() {
             setCheckedUpload(upload)
             return
           }
+          setOwnMask(undefined)
+          setModality('')
           setRecognizedName(upload.name)
           setSelected(match)
           setUpload(null)
@@ -156,6 +162,8 @@ export default function App() {
     resetPrediction()
     setUpload(null)
     setRecognizedName('')
+    setOwnMask(undefined)
+    setModality('')
     setCheckedUpload(null)
     setMode(next)
   }
@@ -163,6 +171,8 @@ export default function App() {
   function chooseSource(value: Source) {
     resetPrediction()
     setRecognizedName('')
+    setOwnMask(undefined)
+    setModality('')
     setCheckedUpload(null)
     if (value.kind === 'sample') {
       setSelected(value.sample)
@@ -171,29 +181,36 @@ export default function App() {
     setUpload(value.kind === 'file' ? value.file : null)
   }
 
-  async function run() {
-    if (source.kind === 'none' || checking) return
+  function openFromGallery(sample: Sample) {
+    const original = { kind: 'sample' as const, sample }
+    chooseSource(original)
+    setView('viewer')
+    void run(original)
+  }
+
+  async function run(active: Source = source) {
+    if (active.kind === 'none' || (active.kind === 'file' && (checking || ownMask === null))) return
     controller.current?.abort()
     const ctrl = new AbortController()
     controller.current = ctrl
     setJob({ status: 'loading' })
-    const input = predictionInput(source, maskType, percentage, seed)
+    const input = predictionInput(active, maskType, percentage, seed, modality, ownMask ?? undefined)
     try {
       const result = await api.predict(input, ctrl.signal)
       if (ctrl.signal.aborted) return
-      if (source.kind === 'sample' && (result.synthetic !== false || result.has_ground_truth !== false ||
-          result.mask_kind !== source.sample.mask_kind || result.sample_id !== source.sample.id)) {
+      if (active.kind === 'sample' && (result.synthetic !== false || result.has_ground_truth !== false ||
+          result.mask_kind !== active.sample.mask_kind || result.sample_id !== active.sample.id)) {
         setJob({ status: 'error', message: 'El resultado no corresponde a la muestra elegida. Actualiza el backend con las 122 imágenes del reto.' })
         return
       }
-      setJob({ status: 'success', result, input })
+      setJob({ status: 'success', result })
     } catch (e) {
       if (ctrl.signal.aborted) return
       let message = `No se pudo contactar con el backend en ${API_URL}.`
       if (e instanceof ApiError) {
-        if (mode === 'official' && [400, 404, 422, 503].includes(e.status)) {
+        if (active.kind === 'sample' && [400, 404, 422, 503].includes(e.status)) {
           message = 'El backend no pudo abrir esta muestra. Comprueba que esté desplegada la versión con las 122 imágenes y sus máscaras.'
-        } else if (mode === 'file' && /monocanal, sin paleta|Usa un archivo PNG, TIFF o NPY válido/.test(e.message)) {
+        } else if (active.kind === 'file' && /monocanal, sin paleta|Usa un archivo PNG, TIFF o NPY válido/.test(e.message)) {
           message = 'La versión anterior del backend sigue activa. Actualiza el backend para convertir automáticamente las imágenes a escala de grises.'
         } else {
           message = e.message
@@ -218,6 +235,7 @@ export default function App() {
         <div className="mx-auto max-w-350 px-5 pt-4 pb-16">
           <div hidden={view !== 'viewer'}><Hero /></div>
           <div hidden={view !== 'benchmark'}><Benchmark /></div>
+          {view === 'gallery' && <Gallery catalog={catalog} onOpen={openFromGallery} />}
           <main className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]" hidden={view !== 'viewer'}>
             <InputPanel
               mode={mode}
@@ -235,7 +253,11 @@ export default function App() {
               onSeed={(value) => { resetPrediction(); setSeed(value) }}
               checking={checking}
               recognizedName={recognizedName}
-              onRun={run}
+              modality={modality}
+              onModality={(value) => { resetPrediction(); setModality(value) }}
+              ownMask={ownMask}
+              onOwnMask={(value) => { resetPrediction(); setOwnMask(value) }}
+              onRun={() => void run()}
               running={job.status === 'loading'}
             />
             <div aria-live="polite" className="min-w-0">
@@ -244,7 +266,7 @@ export default function App() {
                 <section className={`${panel} border-heat-600`} role="alert">
                   <h2 className={`${h2} text-heat-600`}>No se pudo reconstruir</h2>
                   <p className="mb-3">{job.message}</p>
-                  <button type="button" className={btn} onClick={run}>Reintentar</button>
+                  <button type="button" className={btn} onClick={() => void run()}>Reintentar</button>
                 </section>
               )}
               {job.status === 'loading' && <section className={`${panel} ${muted}`}>Reconstruyendo…</section>}
@@ -263,7 +285,7 @@ export default function App() {
                     <ResultGrid result={job.result} />
                   </section>
                   <TrustPanel result={job.result} />
-                  <UncertaintyTools input={job.input} metrics={job.result.metrics} hasGroundTruth={job.result.has_ground_truth} />
+                  <UncertaintyTools result={job.result} />
                   {job.result.has_ground_truth && <MetricsPanel metrics={job.result.metrics} hasGroundTruth />}
                 </>
               )}

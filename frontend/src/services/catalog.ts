@@ -50,10 +50,15 @@ export function predictionInput(
   maskType: RealMaskType,
   percentage: number,
   seed: number,
+  modality: Modality | '' = '',
+  ownMask?: File,
 ): ImageRequest {
   // En el reto cada medición llega con una sola máscara, asignada por los organizadores.
-  if (source.kind === 'sample') return { sample_id: source.sample.id }
-  return { image: source.file, mask_type: maskType, mask_params: { percentage, seed } }
+  if (source.kind === 'sample') return { sample_id: source.sample.id, format: 'both' }
+  const file = { image: source.file, ...(modality ? { modality } : {}), format: 'both' as const }
+  return ownMask
+    ? { ...file, mask_type: 'custom', mask: ownMask }
+    : { ...file, mask_type: maskType, mask_params: { percentage, seed } }
 }
 
 // Una coincidencia de nombre solo sugiere una muestra. Solo los bytes exactos de

@@ -4,6 +4,7 @@ import { focusRing } from './ui'
 const LINKS: Array<{ id: View; label: string }> = [
   { id: 'viewer', label: 'Reconstrucción' },
   { id: 'benchmark', label: 'Benchmark' },
+  { id: 'gallery', label: 'Galería' },
 ]
 
 interface Props {
@@ -50,7 +51,7 @@ export default function Navbar({ view, onView, apiUrl }: Props) {
           </div>
         </div>
 
-        <ul className="flex gap-1 rounded-lg border border-ink-700 bg-ink-900/80 p-1">
+        <ul className="flex max-w-full flex-wrap gap-1 rounded-lg border border-ink-700 bg-ink-900/80 p-1">
           {LINKS.map(({ id, label }) => {
             const active = view === id
             return (
@@ -59,7 +60,7 @@ export default function Navbar({ view, onView, apiUrl }: Props) {
                   type="button"
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onView(id)}
-                  className={`cursor-pointer rounded-md px-4 py-1.5 font-display text-sm font-semibold tracking-wide transition-colors ${focusRing} ${
+                  className={`cursor-pointer rounded-md px-2 py-1.5 font-display text-xs sm:px-4 sm:text-sm font-semibold tracking-wide transition-colors ${focusRing} ${
                     active
                       ? 'bg-signal/15 text-signal ring-1 ring-signal/50 ring-inset'
                       : 'text-ink-300 hover:text-ink-100'
@@ -72,9 +73,9 @@ export default function Navbar({ view, onView, apiUrl }: Props) {
           })}
         </ul>
 
-        <span className="ml-auto flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900/80 px-3 py-1 font-mono text-xs text-ink-300">
+        <span className="ml-auto flex max-w-full items-center gap-2 rounded-full border border-ink-700 bg-ink-900/80 px-3 py-1 font-mono text-xs text-ink-300">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
-          {apiUrl}
+          <span className="min-w-0 wrap-anywhere">{apiUrl}</span>
         </span>
       </nav>
     </header>

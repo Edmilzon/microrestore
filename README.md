@@ -173,16 +173,75 @@ npm run preview  # previsualizar build
 npm run lint     # lint con oxlint
 ```
 
-## Roadmap (propuesto)
+## Análisis operativo (resumen)
 
-- [ ] **Fase 1 — Exploración:** revisar dataset y repositorio oficial del desafío.
-- [ ] **Fase 2 — Análisis:** visualizar modalidades y patrones de pérdida.
-- [ ] **Fase 3 — Baseline:** reconstrucción inicial (método clásico).
-- [ ] **Fase 4 — Modelo IA:** entrenamiento de modelo de inpainting.
-- [ ] **Fase 5 — Incertidumbre:** múltiples predicciones + mapa de confianza.
-- [ ] **Fase 6 — Validación:** métricas y comparación con ground truth.
-- [ ] **Fase 7 — Optimización:** análisis de fallos y mejoras.
-- [ ] **Fase 8 — Presentación:** demo web, documentación y resultados.
+El reto exige reconstruir regiones faltantes en **122 imágenes monocanal 256×256** (AFM Height, PFM Amplitude, Topography, KPFM, HAADF-STEM) bajo **6 tipos de máscaras** (scan lines, random lines, large regions, small holes, dropped pixels, early stopped scans), entregando:
+
+- imagen reconstruida **mean**,
+- mapa de incertidumbre por píxel **std** (calibrado),
+- reconstrucciones físicamente plausibles,
+- reporte corto con método y modos de fallo.
+
+**Estrategia de trabajo:** frontend y backend/ML en paralelo, con **contrato API congelado temprano** y **mocks** en frontend para no bloquear la UI.
+
+## División de responsabilidades
+
+| Área | Responsabilidades | Entregable clave |
+|---|---|---|
+| Backend + ML | Dataset/máscaras, modelo probabilístico (mean+std), calibración y métricas, API FastAPI, inferencia batch | `/health`, `/samples`, `/predict`, `/metrics` + export mean/std |
+| Frontend | Selector de modalidad/máscara, visor comparativo, mapa de incertidumbre, trust filter, métricas | Demo web interactiva (reconstrucción + incertidumbre) |
+
+## Fases de desarrollo (con gates)
+
+### Fase 0 — Setup y contrato (completada / en curso)
+- [x] Inicializar repo y frontend (React + Vite).
+- [x] Crear documentación base (`README.md`, `AGENTS.md`).
+- [x] Definir fases y MVP.
+- [ ] Congelar contrato API y mock.
+**Gate:** front y back conectados punta a punta con mock.
+
+### Fase 1 — MVP punta a punta (siguiente)
+- [ ] Layout base + flujo de entrada (imagen/modalidad/tipo de daño).
+- [ ] 4 paneles: original/enmascarada, mean, std, error/placeholder.
+- [ ] Estados idle/cargando/éxito/error + mock API.
+- [ ] Advertencias de confianza y exportación básica.
+- [ ] Backend/ML: baseline mean+std conectado a `/predict`.
+**Gate:** se puede ejecutar un caso y ver reconstrucción + incertidumbre.
+
+### Fase 2 — Núcleo científico y calibración
+- [ ] Calibración de incertidumbre (cobertura 1σ/2σ, error vs std).
+- [ ] Fidelidad física por modalidad.
+- [ ] Trust filter y diagnóstico de calibración en UI.
+**Gate:** incertidumbre útil y calibrada.
+
+### Fase 3 — Evaluación batch y casos de fallo
+- [ ] Inferencia 122x6 + export de resultados.
+- [ ] Benchmark por modalidad x máscara.
+- [ ] Galería de éxitos/fallos.
+**Gate:** entregables completos para jurado.
+
+### Fase 4 — Reporte y demo
+- [ ] Write-up corto (método, calibración, fallos).
+- [ ] Demo de 3 minutos + video de respaldo.
+**Gate:** demo estable y reproducible.
+
+## MVP v0 (lo que vamos a construir primero)
+
+**Incluye:**
+- Carga de imagen.
+- Selección de modalidad (AFM Height, PFM Amplitude, Topography, KPFM, HAADF-STEM).
+- Selección de tipo de dato faltante (scan lines, random lines, large regions, small holes, dropped pixels, early stopped scans).
+- Botón "Reconstruir" (simulado con mock).
+- Visualización en 4 paneles: Original / Máscara / Reconstrucción / Incertidumbre.
+- Mensajes de confianza/advertencia.
+- Descarga básica de resultados (mock).
+
+**No incluye (todavía):**
+- autenticación,
+- historial,
+- entrenamiento desde la web,
+- detección automática real de máscara,
+- métricas científicas reales en producción.
 
 ## Equipo y roles (propuesto)
 

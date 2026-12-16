@@ -5,14 +5,12 @@ import type { RealMaskType } from './services/labels'
 import type { LoadState, Source, Status, View } from './services/types'
 import Navbar from './components/Navbar'
 import InputPanel from './components/InputPanel'
-import ResultGrid from './components/ResultGrid'
-import MetricsPanel from './components/MetricsPanel'
-import TrustPanel from './components/TrustPanel'
-import UncertaintyTools from './components/UncertaintyTools'
+import ResultTabs from './components/ResultTabs'
 import Benchmark from './components/Benchmark'
 import Gallery from './components/Gallery'
-import Hero from './components/Hero'
-import { btn, h2, muted, panel } from './components/ui'
+import Landing from './components/Landing'
+import FieldCanvas from './components/FieldCanvas'
+import { btn } from './components/ui'
 
 function downloadJson(result: Prediction) {
   // Se omiten las imágenes y las matrices para que el JSON sea legible.
@@ -45,9 +43,8 @@ export default function App() {
   const [ownMask, setOwnMask] = useState<File | null>(null)
   const [status, setStatus] = useState<Status>('idle')
   const [result, setResult] = useState<Prediction | null>(null)
-  const [runId, setRunId] = useState(0)
   const [error, setError] = useState('')
-  const [view, setView] = useState<View>('viewer')
+  const [view, setView] = useState<View>('home')
   const controller = useRef<AbortController | null>(null)
 
   const fetchCatalog = useCallback(() => {
@@ -96,14 +93,15 @@ export default function App() {
     try {
       const res = await api.predict(input, ctrl.signal)
       setResult(res)
-      setRunId((n) => n + 1)
       setStatus('success')
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return
       setError(
         e instanceof ApiError
           ? `${e.message} (código ${e.status})`
-          : `No se pudo contactar con el backend en ${API_URL}. ¿Está corriendo «npm start» en backend/?`,
+          : import.meta.env.DEV
+            ? `No se pudo contactar con el backend en ${API_URL}. ¿Está corriendo «npm start» en backend/?`
+            : 'No se pudo contactar con el servicio de reconstrucción. Inténtalo de nuevo en unos segundos.',
       )
       setStatus('error')
     }
@@ -131,20 +129,26 @@ export default function App() {
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgb(255_255_255/0.03)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.03)_1px,transparent_1px)] bg-size-[44px_44px] [mask-image:linear-gradient(to_bottom,black,transparent_65%)]"
       />
       <div className="relative z-10">
-        <Navbar view={view} onView={setView} apiUrl={API_URL} />
+        <Navbar view={view} onView={setView} />
 
-        <div className="mx-auto max-w-350 px-5 pt-4 pb-16">
-          <div hidden={view !== 'viewer'}>
-            <Hero />
-          </div>
+        <div className="mx-auto max-w-350 px-5">
+          {view === 'home' && <Landing onView={setView} />}
 
-          <div hidden={view !== 'benchmark'}>
+          <div hidden={view !== 'benchmark'} className="pt-4 pb-16">
             <Benchmark />
           </div>
 
-          {view === 'gallery' && <Gallery onOpen={openFromGallery} />}
+          {view === 'gallery' && (
+            <div className="pt-4 pb-16">
+              <Gallery onOpen={openFromGallery} />
+            </div>
+          )}
 
-          <main className="grid items-start gap-4 lg:grid-cols-[340px_1fr]" hidden={view !== 'viewer'}>
+          {/* La herramienta ocupa exactamente la pantalla en escritorio: sin scroll de página. */}
+          <main
+            className="grid gap-4 pt-4 pb-6 lg:h-[calc(100dvh-3.75rem)] lg:grid-cols-[340px_1fr] lg:pb-4"
+            hidden={view !== 'viewer'}
+          >
             <InputPanel
               catalog={catalog}
               catalogState={catalogState}
@@ -167,40 +171,33 @@ export default function App() {
               onOwnMask={setOwnMask}
             />
 
-            <div aria-live="polite">
-              {status === 'idle' && (
-                <section className={`${panel} ${muted}`}>
-                  <h2 className={h2}>Resultado</h2>
-                  <p>
-                    Elige una muestra, el tipo de dato faltante y pulsa <strong>Reconstruir</strong>.
-                  </p>
-                </section>
-              )}
-              {status === 'error' && (
-                <section className={`${panel} border-heat-600`} role="alert">
-                  <h2 className={`${h2} text-heat-600`}>No se pudo reconstruir</h2>
-                  <p className="mb-3">{error}</p>
-                  <button type="button" className={btn} onClick={() => void run()}>
-                    Reintentar
-                  </button>
-                </section>
-              )}
-              {status === 'loading' && !result && <section className={`${panel} ${muted}`}>Reconstruyendo…</section>}
-              {result && status !== 'error' && (
-                <div className={status === 'loading' ? 'pointer-events-none opacity-50' : ''}>
-                  <section className={panel}>
-                    <div className="flex items-start justify-between">
-                      <h2 className={h2}>Resultado</h2>
-                      <button type="button" className={btn} onClick={() => downloadJson(result)}>
-                        Descargar JSON
+            <div aria-live="polite" className="min-h-0">
+              {result && status !== 'error' ? (
+                <ResultTabs result={result} busy={status === 'loading'} onDownload={() => downloadJson(result)} />
+              ) : (
+                <section className="relative flex h-full min-h-80 flex-col items-center justify-center gap-4 overflow-hidden rounded-xl border border-white/10 bg-ink-900/80 p-8 text-center">
+                  <FieldCanvas className="pointer-events-none absolute inset-0 h-full w-full opacity-25" />
+                  {status === 'error' ? (
+                    <div className="relative max-w-md" role="alert">
+                      <h2 className="font-display text-lg font-semibold text-heat-500">No se pudo reconstruir</h2>
+                      <p className="mt-2 text-sm text-ink-200">{error}</p>
+                      <button type="button" className={`${btn} mt-4`} onClick={() => void run()}>
+                        Reintentar
                       </button>
                     </div>
-                    <ResultGrid result={result} />
-                  </section>
-                  <TrustPanel result={result} />
-                  <UncertaintyTools key={runId} result={result} />
-                  <MetricsPanel metrics={result.metrics} hasGroundTruth={result.has_ground_truth} />
-                </div>
+                  ) : (
+                    <div className="relative max-w-md">
+                      <h2 className="font-display text-xl font-semibold text-ink-50">
+                        {status === 'loading' ? 'Reconstruyendo…' : 'Listo para reconstruir'}
+                      </h2>
+                      <p className="mt-2 text-sm text-ink-300">
+                        {status === 'loading'
+                          ? 'Calculando la media, la incertidumbre y las métricas. Tarda unos segundos.'
+                          : 'Elige una muestra y el tipo de dato faltante a la izquierda y pulsa Reconstruir. El resultado aparece aquí, organizado en pestañas.'}
+                      </p>
+                    </div>
+                  )}
+                </section>
               )}
             </div>
           </main>

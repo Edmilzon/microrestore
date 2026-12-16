@@ -6,7 +6,7 @@ import type { Matrix } from '../services/trust'
 import type { Warning } from '../services/warnings'
 import Alert from './Alert'
 import ErrorSigmaChart from './ErrorSigmaChart'
-import { h2, muted, panel, small, statBox, statGrid, statLabel, statValue } from './ui'
+import { muted, small, statBox, statGrid, statLabel, statValue } from './ui'
 
 function verdict(ratio: number | null): Warning | null {
   if (ratio === null) return null
@@ -22,14 +22,11 @@ export default function ErrorDiagnostic({ matrix, metrics }: { matrix: Matrix; m
   const v = diag ? verdict(diag.ratio) : null
 
   return (
-    <section className={panel} aria-labelledby="diag-title">
-      <h2 id="diag-title" className={h2}>
-        Diagnóstico: error vs incertidumbre
-      </h2>
+    <section aria-label="Diagnóstico: error frente a incertidumbre">
       {!diag ? (
         <p className={muted}>Sin imagen de referencia no se puede medir el error real, así que no hay diagnóstico.</p>
       ) : (
-        <div className="mt-2 grid gap-4 md:grid-cols-[340px_1fr]">
+        <div className="grid gap-6 md:grid-cols-[340px_1fr]">
           <ErrorSigmaChart bins={diag.bins} />
           <div className="flex flex-col gap-2.5">
             <p className={small}>

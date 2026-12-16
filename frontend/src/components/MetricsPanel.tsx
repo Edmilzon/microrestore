@@ -1,17 +1,14 @@
 import type { Metrics } from '../services/microrestore'
 import { METRIC_INFO, METRIC_KEYS, formatMetric } from '../services/labels'
-import { h2, muted, panel, small } from './ui'
+import { muted, small } from './ui'
 
 export default function MetricsPanel({ metrics, hasGroundTruth }: { metrics: Metrics; hasGroundTruth: boolean }) {
   return (
-    <section className={panel} aria-labelledby="metrics-title">
-      <h2 id="metrics-title" className={h2}>
-        Métricas
-      </h2>
+    <section aria-label="Métricas">
       {!hasGroundTruth && (
         <p className={`mb-3 ${muted} ${small}`}>No hay imagen original completa, así que el error real no se puede medir.</p>
       )}
-      <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3">
+      <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3">
         {METRIC_KEYS.map((key) => {
           const info = METRIC_INFO[key]
           const value = metrics[key]

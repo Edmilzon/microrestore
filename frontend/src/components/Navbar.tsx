@@ -2,6 +2,7 @@ import type { View } from '../services/types'
 import { focusRing } from './ui'
 
 const LINKS: Array<{ id: View; label: string }> = [
+  { id: 'home', label: 'Inicio' },
   { id: 'viewer', label: 'Reconstrucción' },
   { id: 'benchmark', label: 'Benchmark' },
   { id: 'gallery', label: 'Galería' },
@@ -10,7 +11,6 @@ const LINKS: Array<{ id: View; label: string }> = [
 interface Props {
   view: View
   onView: (view: View) => void
-  apiUrl: string
 }
 
 // Marca: una cuadrícula de 3×3 píxeles a la que le falta uno (frío) y otro es incierto (cálido).
@@ -39,19 +39,19 @@ function Mark() {
   )
 }
 
-export default function Navbar({ view, onView, apiUrl }: Props) {
+export default function Navbar({ view, onView }: Props) {
   return (
     <header className="sticky top-0 z-30 border-b border-ink-700/80 bg-ink-950/75 backdrop-blur-md">
       <nav className="mx-auto flex max-w-350 flex-wrap items-center gap-x-8 gap-y-2 px-5 py-2.5" aria-label="Principal">
-        <div className="flex items-center gap-3">
+        <button type="button" onClick={() => onView('home')} className={`flex cursor-pointer items-center gap-3 rounded-md text-left ${focusRing}`}>
           <Mark />
           <div className="leading-tight">
             <p className="font-display text-xl font-bold tracking-wide text-ink-50">MicroRestore</p>
             <p className="hidden text-xs text-ink-300 md:block">Reconstrucción con incertidumbre por píxel</p>
           </div>
-        </div>
+        </button>
 
-        <ul className="flex gap-1 rounded-lg border border-ink-700 bg-ink-900/80 p-1">
+        <ul className="ml-auto flex gap-1 rounded-lg border border-ink-700 bg-ink-900/80 p-1">
           {LINKS.map(({ id, label }) => {
             const active = view === id
             return (
@@ -73,10 +73,6 @@ export default function Navbar({ view, onView, apiUrl }: Props) {
           })}
         </ul>
 
-        <span className="ml-auto flex items-center gap-2 rounded-full border border-ink-700 bg-ink-900/80 px-3 py-1 font-mono text-xs text-ink-300">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-signal" />
-          {apiUrl}
-        </span>
       </nav>
     </header>
   )

@@ -57,11 +57,11 @@ microrestore/
 │   │   ├── main.tsx, App.tsx   # Navbar, vistas Reconstrucción / Benchmark, flujo y estados
 │   │   ├── index.css           # Tailwind + tokens de color y fuentes (@theme)
 │   │   ├── components/
-│   │   │   ├── Navbar, Hero, FieldCanvas          # Navbar y banda con campo de píxeles animado
-│   │   │   ├── InputPanel                         # Catálogo por modalidad, subida, máscara, % y semilla
+│   │   │   ├── Navbar, Landing, FieldCanvas       # Navbar (Inicio, Reconstrucción, Benchmark, Galería) y portada de presentación
+│   │   │   ├── InputPanel                         # Pestañas Catálogo / Mi imagen, máscaras con iconos, % y semilla
 │   │   │   ├── ResultGrid, ZoomViewport           # 5 mapas con zoom/pan sincronizado y cruz compartida
 │   │   │   ├── MetricsPanel, TrustPanel, Alert    # Métricas y advertencias de confianza
-│   │   │   ├── UncertaintyTools                   # Pide matrices una vez y alimenta las dos siguientes
+│   │   │   ├── ResultTabs                         # Resultado en pestañas (Mapas, Confianza, Métricas, Filtro σ, Diagnóstico), sin scroll
 │   │   │   ├── TrustFilter                        # Umbral de σ: resalta/oculta huecos poco fiables
 │   │   │   ├── ErrorDiagnostic, ErrorSigmaChart   # Error real vs σ por grupos
 │   │   │   ├── Benchmark, BenchmarkTable, CalibrationChart

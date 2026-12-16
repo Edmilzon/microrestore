@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { missingSigmas, thresholdFor, toUnits, trustStats, type Matrix } from '../services/trust'
-import { h2, muted, panel, small, statBox, statGrid, statLabel, statValue, focusRing, fieldLabel } from './ui'
+import { muted, small, statBox, statGrid, statLabel, statValue, focusRing, fieldLabel } from './ui'
 
 const SIZE = 256
 
@@ -56,10 +56,7 @@ export default function TrustFilter({ matrix }: { matrix: Matrix }) {
   const comparable = stats.meanErrorTrusted !== null && stats.meanErrorRejected !== null
 
   return (
-    <section className={panel} aria-labelledby="tf-title">
-      <h2 id="tf-title" className={h2}>
-        Filtro de confianza
-      </h2>
+    <section aria-label="Filtro de confianza">
       <p className={`${muted} ${small}`}>
         Marca los huecos donde la incertidumbre (σ) es demasiado alta para confiar en la reconstrucción.
       </p>

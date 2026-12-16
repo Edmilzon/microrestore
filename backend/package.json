@@ -17,6 +17,7 @@
     "lote": "node scripts/lote.js",
     "catalog": "node scripts/catalog.js",
     "benchmark": "node scripts/benchmark.js",
+    "official": "node scripts/official.js",
     "test:front": "node --test tests/frontend.test.js",
     "demo:front": "node --env-file-if-exists=.env scripts/demo-front.js"
   },

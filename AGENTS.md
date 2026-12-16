@@ -32,14 +32,14 @@ No queremos una IA que "invente" píxeles. Queremos una reconstrucción **probab
 - [x] Frontend verificado contra el backend local (cliente real, las 6 máscaras, errores y CORS). Falta probarlo contra Vercel.
 - [x] **APIs pendientes implementadas en el backend:** calibración de σ (`calibrated: true`, método `geometry-holdout`), `format: "both"`, `metrics.rmse_normalized`, `modality` en subidas y `GET /api/cases` (59 tests pasando).
 - [x] **Galería de aciertos y fallos** (pestaña "Galería"), subida con modalidad y máscara propia, y una sola llamada a `/api/predict` (`format: "both"`) en el frontend.
-- [ ] Incorporar las **122 imágenes oficiales** del desafío (hoy solo hay 10 sintéticas). Bloqueado: el repo oficial respondió 404; hay que pedirlas a los organizadores. Con ellas: `npm run catalog -- <carpeta>` y `npm run benchmark`.
-- [ ] Usar las máscaras del protocolo oficial (las actuales son una aproximación propia).
-- [ ] Validar la calibración de σ con datos reales (hoy solo con las 10 sintéticas).
+- [x] **Evaluación oficial con las 122 imágenes** (servidor de puntuación en Hugging Face `adityaraghavan98/mic-hackathon-1.27-scoring`; las imágenes llegan ya enmascaradas y la referencia queda oculta). `npm run official` en `backend/` descarga, reconstruye y puntúa. Resultados y modos de fallo en `RESULTADOS_OFICIALES.md` (NRMSE 0,061 · CRPS 0,034 · CalErr 0,039 · Cov90 0,892).
+- [x] Máscaras oficiales: las da el servidor (`scan_lines`, `random_lines`, `lakes`, `blobs`, `dropped_pixels`, `cutoff`; dataset `stem` = nuestro `haadf_stem`). La web sigue usando nuestras máscaras propias para la demo.
+- [x] Calibración de σ validada con datos reales: baja CalErr de 0,068 a 0,039 y sube Cov90 de 0,857 a 0,892. Peor caso: `cutoff` (extrapolación) y la red de STEM.
 - [ ] Pasar la URL de Vercel y configurar `ALLOWED_ORIGIN`; restaurar `backend/API.md` y `DEPLOY.md` (borrados en el último pull) o quitar sus referencias.
 - [ ] (Opcional) Modelo ML (U-Net + MC Dropout / ensembles) para comparar con el baseline.
 - [ ] Actualizar `README.md` raíz con el stack y contrato reales.
 
-**En qué estamos trabajando ahora:** **Fases 1, 2 y 3 del frontend cerradas** (incluida la galería). Lo que queda no depende del código: conseguir las 122 imágenes oficiales (repo oficial 404), URL de Vercel y `ALLOWED_ORIGIN`, y el reporte/demo (Fase 4). Lo que el frontend no puede resolver solo se anota en `frontend/apis_faltantes.md`. Pendiente: revisión visual en navegador por el equipo (lo construido se verificó con typecheck, lint, build, render SSR y pruebas contra el backend local, no en pantalla).
+**En qué estamos trabajando ahora:** frontend (fases 1–3) y evaluación oficial terminados. Pendiente: mejorar `cutoff` y STEM (ver `RESULTADOS_OFICIALES.md`), URL de Vercel y `ALLOWED_ORIGIN`, write-up final y demo (Fase 4). Lo que el frontend no puede resolver solo se anota en `frontend/apis_faltantes.md`. Pendiente: revisión visual en navegador por el equipo.
 
 ## Estructura del repositorio
 

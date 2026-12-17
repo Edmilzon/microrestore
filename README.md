@@ -193,6 +193,8 @@ docs/images/    figures used in this README
 |---|---|---|
 | **Ariel Edmilzon Luna Tudela** | Developer | Web app (viewer, synchronised maps, trust filter, benchmark dashboards, bilingual UI); reconstruction logic and σ calibration; validation protocol, reliability map and official ablations |
 | **Juan Diego Romero Claros** | Developer | Backend and REST API, image ingestion and mask generator, reconstruction algorithms (structure-aware fill, scan forecasting, lattice translations), scoring client, exports and deployment |
+| **Jahzeel Barbara Rojas Suntura** | Presentation and pitch | Pitch and live presentation; documentation, slides and demo video |
+| **Allison Noelia Tapia** | Documentation | Written deliverable, documentation, slides and demo video |
 
 ## Acknowledgements
 

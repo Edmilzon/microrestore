@@ -23,6 +23,6 @@ echo Instala Node.js 24 o 26 de 64 bits desde https://nodejs.org/ y vuelve a abr
 pause
 exit /b 1
 :error
-echo No se pudo terminar la demo. Revisa los mensajes y el archivo README.md.
+echo No se pudo terminar la demo. Revisa los mensajes y el README.md de la raíz.
 pause
 exit /b 1

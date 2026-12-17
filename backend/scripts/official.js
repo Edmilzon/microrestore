@@ -35,7 +35,12 @@ const datasets = chosen.length ? chosen : DATASETS
 const calibrate = !flag('--no-calibrate')
 const score = !flag('--no-score')
 const structured = flag('--structured')
-const label = structured ? 'structured' : calibrate ? 'calibrated' : 'raw'
+// --no-sigma-model: σ con la calibración por imagen (copias desplazadas de la máscara), sin el modelo global.
+const sigmaModel = !flag('--no-sigma-model')
+const labelAt = args.indexOf('--label')
+const label = labelAt >= 0 ? args[labelAt + 1] : structured ? 'structured' : calibrate ? 'calibrated' : 'raw'
+// Nombre del dataset en el servidor → modalidad del modelo de σ.
+const MODALITY = { stem: 'haadf_stem' }
 const OUT_DIR = join('outputs/official', label)
 
 // ---------------------------------------------------------------- servidor (Gradio REST)
@@ -126,10 +131,10 @@ async function getData(dataset) {
 
 // ---------------------------------------------------------------- reconstrucción
 
-function predict(image) {
+function predict(image, dataset) {
   const pixels = Float64Array.from(image.masked, (v, i) => (image.mask[i] ? 0 : v))
   const { mean, sigma, calibration, strategy } = structured
-    ? reconstructStructured(pixels, image.mask)
+    ? reconstructStructured(pixels, image.mask, { modality: MODALITY[dataset] ?? dataset, sigmaModel })
     : reconstructCalibrated(pixels, image.mask, { calibrate })
   let lo = Infinity, hi = -Infinity
   for (let i = 0; i < COUNT; i++) if (!image.mask[i]) { lo = Math.min(lo, pixels[i]); hi = Math.max(hi, pixels[i]) }
@@ -159,7 +164,7 @@ function table(result) {
 // ---------------------------------------------------------------- main
 
 mkdirSync(OUT_DIR, { recursive: true })
-const summary = { generated_at: new Date().toISOString(), method: structured ? 'structured-v2' : 'local', calibrated: calibrate, space: SPACE, datasets: {} }
+const summary = { generated_at: new Date().toISOString(), method: structured ? 'structured-v3' : 'local', calibrated: calibrate, space: SPACE, datasets: {} }
 
 for (const dataset of datasets) {
   console.log(`\n== ${dataset} (${label})`)
@@ -169,7 +174,7 @@ for (const dataset of datasets) {
   const strategies = {}
   const t0 = Date.now()
   for (const image of images) {
-    const { mu, sd, factor, strategy } = predict(image)
+    const { mu, sd, factor, strategy } = predict(image, dataset)
     if (strategy) (strategies[image.mask_kind] ??= []).push(strategy.kind + (strategy.model ? `(${strategy.model},w=${strategy.fourier_weight})` : strategy.fourier_weight !== undefined ? `(w=${strategy.fourier_weight},s=${strategy.fourier_stage})` : ''))
     payload[`${image.id}__mean.npy`] = float32Npy(mu)
     payload[`${image.id}__std.npy`] = float32Npy(sd)

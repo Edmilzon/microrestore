@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { sigmaFeatures, FEATURES } from './sigmaFeatures.js';
 import { applySigmaModel } from './sigmaModel.js';
 import { calibrationFactor } from './calibration.js';
+import { shiftFill } from './shift.js';
 
 /**
  * Reconstrucción con estructura (v2). Dos casos que la interpolación local hace mal:
@@ -29,7 +30,9 @@ export const STRUCTURE = Object.freeze({
   holdoutTrials: 2,
   weights: [0, 0.25, 0.5, 0.75, 1],
   // Peso del relleno biarmónico frente a la interpolación local (se elige por validación interna).
-  biharmonic: [0, 0.5, 1]
+  biharmonic: [0, 0.5, 1],
+  // Suavizado horizontal (σ en píxeles) del historial antes del AR: evita rayas por columna.
+  arSmooth: [2, 6]
 });
 
 // ------------------------------------------------------------------ utilidades
@@ -212,6 +215,39 @@ function forecastLS2D(pixels, at, last, model, mean) {
   }
 }
 
+// Suaviza a lo largo de c (perpendicular al barrido) solo con datos medidos. Devuelve una
+// matriz en coordenadas de imagen; los huecos conservan el valor suavizado de su fila.
+function smoothAcross(pixels, mask, at, s) {
+  const out = new Float64Array(SIZE);
+  const r = Math.ceil(3 * s), g = Array.from({ length: 2 * r + 1 }, (_, k) => Math.exp(-((k - r) ** 2) / (2 * s * s)));
+  for (let t = 0; t < SIDE; t++) for (let c = 0; c < SIDE; c++) {
+    let sw = 0, sv = 0;
+    for (let k = -r; k <= r; k++) {
+      const cc = c + k;
+      if (cc < 0 || cc >= SIDE) continue;
+      const j = at(t, cc);
+      if (mask[j]) continue;
+      sw += g[k + r]; sv += g[k + r] * pixels[j];
+    }
+    out[at(t, c)] = sw ? sv / sw : 0;
+  }
+  return out;
+}
+
+// Relleno por traslaciones en las filas t > lst[c]. Donde ninguna traslación tiene fuente
+// medida (bordes, zonas profundas) se usa el AR sobre el historial suavizado.
+function cutoffShift(pixels, mask, at, rows, lst, mean, smooth) {
+  const temp = Uint8Array.from(mask);
+  for (let c = 0; c < SIDE; c++) for (let t = lst[c] + 1; t < SIDE; t++) temp[at(t, c)] = 1;
+  const filled = shiftFill(pixels, temp);
+  const fallback = new Float64Array(SIZE), unused = new Float64Array(SIZE);
+  forecastAR(smooth, at, lst, fitAR(smooth, at, rows, Math.min(4, Math.floor(rows / 2) - 1)), fallback, unused);
+  for (let c = 0; c < SIDE; c++) for (let t = lst[c] + 1; t < SIDE; t++) {
+    const i = at(t, c);
+    mean[i] = filled.valid[i] ? filled.mean[i] : fallback[i];
+  }
+}
+
 function reconstructCutoff(pixels, mask, cut) {
   const { at, last } = cut;
   const minLast = Math.min(...last);
@@ -229,6 +265,15 @@ function reconstructCutoff(pixels, mask, cut) {
     candidates.push({ kind: 'ar', label: `ar${p}`, run: (rows, lst, mean, sigma) => forecastAR(pixels, at, lst, fitAR(pixels, at, rows, p), mean, sigma) });
   for (const [p, r] of [[4, 1], [8, 2], [16, 2]]) if (p < trainRows / 2)
     candidates.push({ kind: 'ls2d', label: `ls${p}x${2 * r + 1}`, run: (rows, lst, mean) => forecastLS2D(pixels, at, lst, fitLS2D(pixels, at, rows, p, r), mean) });
+  // AR sobre el historial suavizado: la extrapolación no arrastra el ruido de la última línea.
+  const smoothed = {};
+  for (const b of STRUCTURE.arSmooth) {
+    const smooth = smoothed[b] = smoothAcross(pixels, mask, at, b);
+    for (const p of [4, 16]) if (p < trainRows / 2)
+      candidates.push({ kind: 'ar', label: `ar${p}s${b}`, run: (rows, lst, mean, sigma) => forecastAR(smooth, at, lst, fitAR(smooth, at, rows, p), mean, sigma) });
+  }
+  // Traslaciones de la red: copia promediada de zonas medidas que se repiten (STEM, dominios).
+  candidates.push({ kind: 'shift', label: 'shift', run: (rows, lst, mean) => cutoffShift(pixels, mask, at, rows, lst, mean, smoothed[STRUCTURE.arSmooth.at(-1)]) });
 
   let best = null;
   for (const cand of candidates) {
@@ -415,6 +460,8 @@ function reconstructHoles(pixels, mask) {
   for (const { temp, held } of trials) {
     const local = reconstructRaw(pixels, temp);
     const bih = biharmonicFill(pixels, temp);
+    // Etapas de Fourier (de liso a detallado). Las traslaciones (shift.js) se probaron aquí y
+    // empeoraban algunos huecos con solo 2 ensayos de validación: se usan solo en el barrido interrumpido.
     const stages = fourierFill(pixels, temp, local.mean);
     if (!score) score = B.map(() => stages.map(() => new Float64Array(W.length)));
     B.forEach((beta, q) => stages.forEach((f, s) => {

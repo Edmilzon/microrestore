@@ -26,7 +26,8 @@
     "demo:front": "node --env-file-if-exists=.env scripts/demo-front.js",
     "catalog:official": "node scripts/catalog.js",
     "limpiar:demo": "node scripts/retirar-pruebas.js",
-    "export:official": "node scripts/export-catalog.js"
+    "export:official": "node scripts/export-catalog.js",
+    "dashboard:images": "node scripts/dashboard-images.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.2",

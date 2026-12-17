@@ -29,7 +29,9 @@ export function buildWarnings(r: Prediction): Warning[] {
     })
   }
   const s = r.strategy
-  if (s?.kind === 'cutoff') {
+  if (s?.kind === 'cutoff' && s.model === 'shift') {
+    out.push({ level: 'info', text: tr('Se detectó un escaneo detenido sobre una estructura que se repite: la zona sin medir se rellena copiando y promediando las traslaciones de la red medidas arriba. La media conserva la red pero no el ruido; σ crece con la distancia a la última línea medida.', 'A stopped scan over a repeating structure was detected: the unmeasured area is filled by copying and averaging the lattice translations measured above. The mean keeps the lattice but not the noise; σ grows with distance from the last measured line.') })
+  } else if (s?.kind === 'cutoff') {
     out.push({ level: 'info', text: tr('Se detectó un escaneo detenido: la zona sin medir se predice continuando el barrido. La media tiende al valor promedio y σ crece con la distancia a la última línea medida.', 'A stopped scan was detected: the unmeasured area is predicted by continuing the scan. The mean drifts toward the average value and σ grows with distance from the last measured line.') })
   } else if (s && (s.kind === 'fourier' || s.kind === 'blend')) {
     out.push({ level: 'info', text: tr(`La imagen tiene estructura periódica: el relleno usa la red detectada en Fourier (peso ${Math.round((s.fourier_weight ?? 0) * 100)} %) además de la interpolación local.`, `The image has a periodic structure: the fill uses the lattice detected with Fourier (weight ${Math.round((s.fourier_weight ?? 0) * 100)} %) in addition to local interpolation.`) })

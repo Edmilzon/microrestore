@@ -4,13 +4,14 @@ import type { Benchmark as BenchmarkData, BenchmarkGroup, MetricKey } from '../s
 import type { LoadState } from '../services/types'
 import { locale, tr, useLang } from '../services/i18n'
 import { MODALITY_LABELS, MASK_LABELS, METRIC_INFO, METRIC_KEYS, formatMetric } from '../services/labels'
+import Dashboard from './Dashboard'
 import OfficialResults from './OfficialResults'
 import MaskedValidation from './MaskedValidation'
 import BenchmarkTable from './BenchmarkTable'
 import CalibrationChart from './CalibrationChart'
 import { btn, control, focusRing, h2, muted, panel, small } from './ui'
 
-type Tab = 'official' | 'masked' | 'matrix' | 'calibration'
+type Tab = 'dashboard' | 'official' | 'masked' | 'matrix' | 'calibration'
 
 export default function Benchmark() {
   useLang()
@@ -19,7 +20,7 @@ export default function Benchmark() {
   const [outdated, setOutdated] = useState(false)
   const [metric, setMetric] = useState<MetricKey>('coverage_2sigma')
   const [selected, setSelected] = useState<BenchmarkGroup | null>(null)
-  const [tab, setTab] = useState<Tab>('official')
+  const [tab, setTab] = useState<Tab>('dashboard')
 
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -75,6 +76,7 @@ export default function Benchmark() {
     : tr('Todas las modalidades y máscaras originales', 'All modalities and original masks')
 
   const tabs: Array<{ id: Tab; label: string; hint: string }> = [
+    { id: 'dashboard', label: 'Dashboard', hint: tr('Resumen visual de todos los resultados en una pantalla', 'Visual summary of all results on one screen') },
     ...(data.official ? [{ id: 'official' as Tab, label: tr('Resultados oficiales', 'Official results'), hint: tr('122 imágenes reales del reto', '122 real challenge images') }] : []),
     ...(data.masked_validation ? [{ id: 'masked' as Tab, label: tr('Validación por máscara', 'Validation by mask'), hint: tr('Seis tipos de pérdida con incertidumbre fuera de muestra', 'Six loss types with out-of-sample uncertainty') }] : []),
     { id: 'matrix', label: tr('Validación local', 'Local validation'), hint: tr(`${data.sample_count} muestras con el 10 % de las mediciones reservado`, `${data.sample_count} samples with 10 % of the measurements held out`) },
@@ -106,6 +108,8 @@ export default function Benchmark() {
       </div>
 
       <div role="tabpanel" className="min-h-0 flex-1 p-4 lg:overflow-y-auto">
+        {current === 'dashboard' && <Dashboard data={data} />}
+
         {current === 'official' && data.official && <OfficialResults official={data.official} />}
 
         {current === 'masked' && data.masked_validation && <MaskedValidation data={data.masked_validation} />}

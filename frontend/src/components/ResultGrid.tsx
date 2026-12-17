@@ -80,6 +80,7 @@ const STRATEGY: Record<string, string> = {
   get local() { return tr('Interpolación local', 'Local interpolation') },
   get fourier() { return tr('Relleno Fourier', 'Fourier fill') },
   get blend() { return tr('Local + Fourier', 'Local + Fourier') },
+  get shift() { return tr('Traslaciones de la red', 'Lattice translations') },
   get cutoff() { return tr('Extrapolación del barrido', 'Scan extrapolation') },
   get flat() { return tr('Imagen plana', 'Flat image') },
 }
@@ -96,7 +97,9 @@ function Chip({ label, value, tone = 'text-ink-50' }: { label: string; value: st
 // Resumen del caso en una sola franja, encima de los mapas.
 function Summary({ result }: { result: Prediction }) {
   const m = result.metrics
-  const strategy = STRATEGY[result.strategy?.kind ?? ''] ?? (result.method === 'local' ? tr('Interpolación local', 'Local interpolation') : result.method)
+  const kind = result.strategy?.kind === 'cutoff' && result.strategy.model === 'shift' ? 'shift' : result.strategy?.kind ?? ''
+  const strategy = (kind === 'shift' && result.strategy?.kind === 'cutoff' ? `${STRATEGY.cutoff} · ` : '') +
+    (STRATEGY[kind] ?? (result.method === 'local' ? tr('Interpolación local', 'Local interpolation') : result.method))
   return (
     <dl className="m-0 flex flex-wrap items-center gap-1.5" aria-label={tr('Resumen del resultado', 'Result summary')}>
       <Chip label={tr('Modalidad', 'Modality')} value={MODALITY_LABELS[result.modality ?? ''] ?? tr('Sin especificar', 'Unspecified')} />

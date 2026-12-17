@@ -133,8 +133,8 @@ export default function MaskedValidation({ data }: { data: Data }) {
         <Box
           title={tr('Incertidumbre σ: antes y después del modelo (fuera de muestra)', 'Uncertainty σ: before and after the model (out of sample)')}
           note={tr(
-            'Cobertura ideal: 50 / 80 / 90 / 95 %. La correlación σ–error es baja en STEM (el error es sobre todo ruido atómico) y en KPFM; los errores no son gaussianos (cob. 50 % > 50 % con cob. 90 % ≈ 90 %).',
-            'Ideal coverage: 50 / 80 / 90 / 95 %. σ–error correlation is low for STEM (error is mostly atomic noise) and KPFM; errors are not Gaussian (50 % coverage > 50 % at 90 % coverage ≈ 90 %).',
+            'Cobertura ideal: 50 / 80 / 90 / 95 %. La correlación σ–error es baja en STEM (el error es sobre todo ruido atómico) y en KPFM; los errores no son gaussianos (cob. 50 % > 50 % con cob. 90 % ≈ 90 %). En el servidor oficial el modelo mejoró la correlación pero empeoró la calibración y el CRPS, así que se entrega la σ base calibrada por imagen.',
+            'Ideal coverage: 50 / 80 / 90 / 95 %. σ–error correlation is low for STEM (error is mostly atomic noise) and KPFM; errors are not Gaussian (50 % coverage > 50 % at 90 % coverage ≈ 90 %). On the official server the model raised the correlation but worsened calibration and CRPS, so the delivered σ is the per-image calibrated base σ.',
           )}
         >
           <table className="w-full border-collapse text-xs">

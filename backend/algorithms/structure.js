@@ -528,9 +528,12 @@ function loadSigmaModel() {
 /**
  * Reconstrucción v2. Mismo contrato que reconstructCalibrated() más `strategy`.
  * pixels: Float64Array 256×256 (valores en huecos ignorados); mask: 1 = falta.
- * Con { sigmaModel: false } devuelve la σ previa al modelo (para entrenarlo) y `alt`.
+ * La σ entregada es la calibrada por imagen con copias desplazadas de la máscara real.
+ * { sigmaModel: true } aplica además el modelo global de σ (reto-127/sigma-model.json). En el
+ * servidor oficial mejoró la correlación σ–error pero empeoró la calibración y el CRPS, por eso
+ * está desactivado por defecto. La salida incluye `alt` en ambos casos.
  */
-export function reconstructStructured(pixels, mask, { sigmaModel: useModel = true, modality = null } = {}) {
+export function reconstructStructured(pixels, mask, { sigmaModel: useModel = false, modality = null } = {}) {
   const { range } = stats(pixels, mask);
   if (!(range > 0)) return { ...reconstructRaw(pixels, mask), calibration: null, strategy: { kind: 'flat' } };
   const cut = detectCutoff(mask);

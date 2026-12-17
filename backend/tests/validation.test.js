@@ -132,11 +132,10 @@ test('El bootstrap por imagen devuelve un intervalo que contiene la media', () =
   assert.ok(s.lo <= s.value && s.value <= s.hi);
 });
 
-test('predict con structured devuelve la σ del modelo y el resumen de fiabilidad', async () => {
+test('predict con structured entrega la σ calibrada por imagen y el resumen de fiabilidad', async () => {
   const { predict } = await import('../services/predict.js');
   const r = await predict({ sample_id: 'afm_height_0003', method: 'structured', format: 'matrix' });
-  assert.equal(r.calibration.method, 'sigma-model');
-  assert.equal(r.calibration.applied, true);
+  assert.notEqual(r.calibration.method, 'sigma-model');
   const f = r.reliability.fractions;
   assert.ok(Math.abs(f.reliable + f.caution + f.unreliable - 1) < 1e-9);
   assert.ok(['ok', 'caution', 'unreliable'].includes(r.reliability.status));

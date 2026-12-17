@@ -49,7 +49,9 @@ export const OFFICIAL_INFO: Record<OfficialMetric, { label: string; hint: string
 }
 
 export const OFFICIAL_METHODS: Array<{ id: string; label: string; detail: string }> = [
-  { id: 'structured', label: 'MicroRestore', get detail() { return tr('AR / Fourier + σ calibrada (final)', 'AR / Fourier + calibrated σ (final)') } },
+  { id: 'structured', label: 'MicroRestore', get detail() { return tr('AR / Fourier / biarmónica / traslaciones + σ calibrada por imagen (final)', 'AR / Fourier / biharmonic / shifts + per-image calibrated σ (final)') } },
+  { id: 'sigma_model', get label() { return tr('MicroRestore + modelo de σ', 'MicroRestore + σ model') }, get detail() { return tr('Misma media; σ corregida por un modelo global (descartado: peor calibración)', 'Same mean; σ corrected by a global model (discarded: worse calibration)') } },
+  { id: 'structured_v2', get label() { return tr('MicroRestore v2', 'MicroRestore v2') }, get detail() { return tr('Versión anterior: AR / Fourier + σ calibrada', 'Previous version: AR / Fourier + calibrated σ') } },
   { id: 'calibrated', get label() { return tr('Interpolación local calibrada', 'Calibrated local interpolation') }, get detail() { return tr('Interpolación local + σ calibrada', 'Local interpolation + calibrated σ') } },
   { id: 'raw', get label() { return tr('Interpolación local sin calibrar', 'Uncalibrated local interpolation') }, get detail() { return tr('Interpolación local, σ bruta', 'Local interpolation, raw σ') } },
 ]

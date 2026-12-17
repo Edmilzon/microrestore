@@ -8,7 +8,7 @@ export default function Landing({ onView }: { onView: (v: View) => void }) {
   const STATS = [
     { value: '122', label: tr('imágenes reales evaluadas', 'real images evaluated'), tone: 'text-ink-50' },
     { value: tr('89 %', '89 %'), label: tr('de píxeles dentro de ±1,645σ (ideal 90 %)', 'of pixels within ±1.645σ (ideal 90 %)'), tone: 'text-signal' },
-    { value: tr('0,057', '0.057'), label: tr('error normalizado medio (NRMSE)', 'mean normalized error (NRMSE)'), tone: 'text-ink-50' },
+    { value: tr('0,055', '0.055'), label: tr('error normalizado medio (NRMSE)', 'mean normalized error (NRMSE)'), tone: 'text-ink-50' },
     { value: '6', label: tr('tipos de datos faltantes', 'types of missing data'), tone: 'text-heat-400' },
   ]
   const STEPS = [

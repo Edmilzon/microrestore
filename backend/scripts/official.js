@@ -35,8 +35,8 @@ const datasets = chosen.length ? chosen : DATASETS
 const calibrate = !flag('--no-calibrate')
 const score = !flag('--no-score')
 const structured = flag('--structured')
-// --no-sigma-model: σ con la calibración por imagen (copias desplazadas de la máscara), sin el modelo global.
-const sigmaModel = !flag('--no-sigma-model')
+// --sigma-model: aplica el modelo global de σ sobre la calibración por imagen (comparación).
+const sigmaModel = flag('--sigma-model')
 const labelAt = args.indexOf('--label')
 const label = labelAt >= 0 ? args[labelAt + 1] : structured ? 'structured' : calibrate ? 'calibrated' : 'raw'
 // Nombre del dataset en el servidor → modalidad del modelo de σ.

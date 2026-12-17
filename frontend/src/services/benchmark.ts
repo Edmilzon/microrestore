@@ -49,9 +49,9 @@ export const OFFICIAL_INFO: Record<OfficialMetric, { label: string; hint: string
 }
 
 export const OFFICIAL_METHODS: Array<{ id: string; label: string; detail: string }> = [
-  { id: 'structured', label: 'v2 structured', get detail() { return tr('AR / Fourier + σ calibrada (final)', 'AR / Fourier + calibrated σ (final)') } },
-  { id: 'calibrated', get label() { return tr('v1 calibrado', 'v1 calibrated') }, get detail() { return tr('Interpolación local + σ calibrada', 'Local interpolation + calibrated σ') } },
-  { id: 'raw', get label() { return tr('v1 sin calibrar', 'v1 uncalibrated') }, get detail() { return tr('Interpolación local, σ bruta', 'Local interpolation, raw σ') } },
+  { id: 'structured', label: 'MicroRestore', get detail() { return tr('AR / Fourier + σ calibrada (final)', 'AR / Fourier + calibrated σ (final)') } },
+  { id: 'calibrated', get label() { return tr('Interpolación local calibrada', 'Calibrated local interpolation') }, get detail() { return tr('Interpolación local + σ calibrada', 'Local interpolation + calibrated σ') } },
+  { id: 'raw', get label() { return tr('Interpolación local sin calibrar', 'Uncalibrated local interpolation') }, get detail() { return tr('Interpolación local, σ bruta', 'Local interpolation, raw σ') } },
 ]
 
 export const OFFICIAL_DATASETS: Record<string, string> = {

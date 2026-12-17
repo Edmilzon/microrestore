@@ -15,8 +15,8 @@ const num = (v: number | null | undefined, d = 3) => {
 }
 
 const METHOD_NAMES: Record<string, string> = {
-  get structured() { return 'v2 structured' },
-  get local() { return tr('v1 local', 'v1 local') },
+  get structured() { return 'MicroRestore' },
+  get local() { return tr('Interp. local', 'Local interp.') },
   get biharmonic() { return tr('Biarmónica', 'Biharmonic') },
   get linear() { return tr('Lineal', 'Linear') },
   get nearest() { return tr('Vecino cercano', 'Nearest') },
@@ -38,7 +38,7 @@ const TYPE_TO_KIND: Record<string, string> = {
   small_holes: 'blobs', dropped_pixels: 'dropped_pixels', early_stop: 'cutoff',
 }
 
-function Card({ title, kicker, tone = 'signal', children, how }: { title: string; kicker?: string; tone?: 'signal' | 'heat' | 'violet'; children: ReactNode; how?: string }) {
+function Card({ title, kicker, tone = 'signal', children }: { title: string; kicker?: string; tone?: 'signal' | 'heat' | 'violet'; children: ReactNode }) {
   const color = tone === 'heat' ? 'text-heat-400' : tone === 'violet' ? 'text-violet' : 'text-signal'
   return (
     <section className="flex min-w-0 flex-col rounded-xl border border-white/10 bg-ink-950/45">
@@ -47,12 +47,6 @@ function Card({ title, kicker, tone = 'signal', children, how }: { title: string
         <h3 className="font-display text-sm font-semibold text-ink-50">{title}</h3>
       </header>
       <div className="flex-1 p-3.5">{children}</div>
-      {how && (
-        <p className="border-t border-white/5 px-3.5 py-2 text-[0.7rem] leading-snug text-ink-400">
-          <span className="font-semibold text-ink-300">{tr('Cómo leerlo: ', 'How to read it: ')}</span>
-          {how}
-        </p>
-      )}
     </section>
   )
 }
@@ -138,7 +132,7 @@ function CoverageChart({ points }: { points: Array<{ expected: number; observed:
           </text>
         </g>
       ))}
-      <text x={x(0.04)} y={y(0.92)} className="fill-signal text-[9.5px]">{tr('Prudente: σ no se queda corta', 'Conservative: σ is not too small')}</text>
+      <text x={x(0.04)} y={y(0.92)} className="fill-signal text-[9.5px]">{tr('Incertidumbre conservadora', 'Conservative uncertainty')}</text>
       <text x={x(0.98)} y={y(0.1)} textAnchor="end" className="fill-heat-400 text-[9.5px]">{tr('Exceso de confianza', 'Overconfident')}</text>
       <text x={(W + pad.l) / 2} y={H - 3} textAnchor="middle" className="fill-ink-300 text-[9.5px]">{tr('Cobertura esperada (%)', 'Expected coverage (%)')}</text>
       <text x={9} y={y(0.5)} textAnchor="middle" transform={`rotate(-90 9 ${y(0.5)})`} className="fill-ink-300 text-[9.5px]">{tr('Observada (%)', 'Observed (%)')}</text>
@@ -182,13 +176,13 @@ export default function Dashboard({ data }: { data: Benchmark }) {
   const v1 = official?.methods.calibrated
   const model = v ? v.uncertainty.variants['modelo × escala/modalidad'] ?? Object.values(v.uncertainty.variants).at(-1) : undefined
 
-  // KPIs oficiales (servidor del reto) con la mejora frente a v1.
+  // KPIs oficiales (servidor del reto) con la mejora frente al método base.
   const delta = (k: OfficialMetric, better: 'low' | 'high') => {
     if (!final || !v1) return undefined
     const d = final.overall[k] - v1.overall[k]
     const rel = (Math.abs(d) / Math.abs(v1.overall[k])) * 100
     const good = better === 'low' ? d < 0 : d > 0
-    return { text: `${d < 0 ? '▼' : '▲'} ${num(rel, 1)} % ${tr('vs v1', 'vs v1')}`, good }
+    return { text: `${d < 0 ? '▼' : '▲'} ${num(rel, 1)} % ${tr('vs. método base', 'vs. baseline')}`, good }
   }
 
   // NRMSE por método en la validación interna (con intervalos bootstrap).
@@ -227,15 +221,15 @@ export default function Dashboard({ data }: { data: Benchmark }) {
       <header className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-white/10 bg-gradient-to-r from-violet/10 via-ink-950/40 to-signal/10 px-4 py-3">
         <div>
           <p className="font-mono text-[0.66rem] tracking-widest text-violet uppercase">{tr('Reto 1.27 · Trust the Fill', 'Challenge 1.27 · Trust the Fill')}</p>
-          <h2 className="font-display text-xl font-semibold text-ink-50">{tr('MicroRestore v2 — informe de evaluación', 'MicroRestore v2 — evaluation report')}</h2>
+          <h2 className="font-display text-xl font-semibold text-ink-50">{tr('MicroRestore — informe de evaluación', 'MicroRestore — evaluation report')}</h2>
           <p className="text-xs text-ink-300">
             {official?.image_count ?? data.sample_count} {tr('imágenes reales · 5 modalidades · 6 tipos de dato faltante', 'real images · 5 modalities · 6 missing-data types')}
           </p>
         </div>
         <p className="max-w-md text-[0.7rem] text-ink-400">
           {tr(
-            'Puntuación oficial = servidor del reto con la referencia oculta. Validación interna = ocultamos zonas medidas y comparamos con su valor real.',
-            'Official score = challenge server with the hidden reference. Internal validation = we hide measured areas and compare with their true value.',
+            'Puntuación oficial: calculada por el servidor del reto con la referencia oculta. Validación interna: se ocultan zonas medidas y se comparan con su valor real.',
+            'Official score: computed by the challenge server with the hidden reference. Internal validation: measured areas are hidden and compared with their true value.',
           )}
         </p>
       </header>
@@ -243,8 +237,7 @@ export default function Dashboard({ data }: { data: Benchmark }) {
       <div className="grid gap-4 xl:grid-cols-3">
         {/* ------------------------------------------------ columna 1: rendimiento */}
         <div className="flex min-w-0 flex-col gap-4">
-          <Card kicker={tr('Puntuación oficial', 'Official score')} title={tr('Rendimiento global (v2 structured)', 'Global performance (v2 structured)')}
-            how={tr('NRMSE y CRPS: menor es mejor. SSIM: mayor es mejor. Cobertura 90 %: ideal 0,90.', 'NRMSE and CRPS: lower is better. SSIM: higher is better. 90 % coverage: ideal 0.90.')}>
+          <Card kicker={tr('Puntuación oficial', 'Official score')} title={tr('Rendimiento global', 'Global performance')}>
             {final ? (
               <dl className="m-0 grid grid-cols-2 gap-2">
                 <Kpi label="NRMSE" value={num(final.overall.nrmse)} hint={tr('Error / rango de la imagen', 'Error / image range')} delta={delta('nrmse', 'low')?.text} good={delta('nrmse', 'low')?.good} />
@@ -258,14 +251,12 @@ export default function Dashboard({ data }: { data: Benchmark }) {
           </Card>
 
           {methodBars.length > 0 && (
-            <Card kicker={tr('Validación interna · 714 ejecuciones', 'Internal validation · 714 runs')} title={tr('NRMSE por método', 'NRMSE by method')}
-              how={tr('Cada barra es el error medio con su intervalo del 95 %. v2 (azul) frente a métodos clásicos de referencia.', 'Each bar is the mean error with its 95 % interval. v2 (blue) against classic baselines.')}>
+            <Card kicker={tr('Validación interna · 714 ejecuciones', 'Internal validation · 714 runs')} title={tr('NRMSE por método', 'NRMSE by method')}>
               <Bars items={methodBars} digits={3} />
             </Card>
           )}
 
-          <Card kicker={tr('Caso fácil', 'Easy case')} title={tr('Líneas aleatorias y píxeles perdidos', 'Random lines and dropped pixels')}
-            how={tr('Con datos a ambos lados del hueco la media es casi exacta y σ queda baja (oscura).', 'With data on both sides of the gap the mean is almost exact and σ stays low (dark).')}>
+          <Card kicker={tr('Huecos estrechos', 'Narrow gaps')} title={tr('Líneas aleatorias y píxeles perdidos', 'Random lines and dropped pixels')}>
             <Strip name="random-lines" caption={`AFM Height · ${tr('líneas aleatorias', 'random lines')} · SSIM ${num(masks.random_lines?.ssim)}`} />
           </Card>
         </div>
@@ -273,15 +264,13 @@ export default function Dashboard({ data }: { data: Benchmark }) {
         {/* ------------------------------------------------ columna 2: calibración */}
         <div className="flex min-w-0 flex-col gap-4">
           {covPoints.length > 0 && (
-            <Card kicker={tr('Dónde acertamos', 'Where we succeed')} title={tr('Calibración de la incertidumbre', 'Uncertainty calibration')}
-              how={tr('Si σ dice «90 % de confianza», el valor real debe caer dentro el 90 % de las veces. Puntos sobre la diagonal = σ prudente, no exceso de confianza.', 'If σ says “90 % confidence”, the true value should fall inside 90 % of the time. Points on or above the diagonal = conservative σ, no overconfidence.')}>
+            <Card kicker={tr('Fiabilidad', 'Reliability')} title={tr('Calibración de la incertidumbre', 'Uncertainty calibration')}>
               <CoverageChart points={covPoints} />
             </Card>
           )}
 
           {final && (
-            <Card kicker={tr('Puntuación oficial', 'Official score')} title={tr('Cobertura 90 % por modalidad × máscara', '90 % coverage by modality × mask')}
-              how={tr('Verde azulado = cerca de 0,90 (bien calibrado); naranja = se aleja. Pasa el cursor para ver NRMSE.', 'Teal = close to 0.90 (well calibrated); orange = far from it. Hover to see NRMSE.')}>
+            <Card kicker={tr('Puntuación oficial', 'Official score')} title={tr('Cobertura 90 % por modalidad × máscara', '90 % coverage by modality × mask')}>
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-[0.7rem]">
                   <thead>
@@ -317,8 +306,7 @@ export default function Dashboard({ data }: { data: Benchmark }) {
             </Card>
           )}
 
-          <Card kicker={tr('Red atómica', 'Atomic lattice')} title={tr('Entrada → media → σ', 'Input → mean → σ')}
-            how={tr('La media sigue la periodicidad de la red (Fourier o traslaciones medidas) pero no inventa el ruido; σ cubre todo el hueco porque el ruido atómico no se puede predecir.', 'The mean follows the lattice periodicity (Fourier or measured translations) but does not invent the noise; σ covers the whole gap because atomic noise cannot be predicted.')}>
+          <Card kicker={tr('Red atómica', 'Atomic lattice')} title={tr('Entrada → media → σ', 'Input → mean → σ')}>
             <Strip name="stem-region" caption={`HAADF-STEM · ${tr('región grande', 'large region')}`} />
           </Card>
         </div>
@@ -327,11 +315,10 @@ export default function Dashboard({ data }: { data: Benchmark }) {
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex items-center gap-2 rounded-lg border border-heat-500/50 bg-heat-500/10 px-3 py-2 font-display text-sm font-semibold text-heat-400" role="note">
             <span aria-hidden="true">⚠</span>
-            {tr('Límites reales: extrapolación lejana y ruido de alta frecuencia', 'Real limits: far extrapolation and high-frequency noise')}
+            {tr('Limitaciones: extrapolación lejana y ruido de alta frecuencia', 'Limitations: far extrapolation and high-frequency noise')}
           </div>
 
-          <Card tone="heat" kicker={tr('Dónde falla', 'Where it fails')} title={tr('Barrido interrumpido', 'Early-stopped scan')}
-            how={tr('Lejos de la última línea medida nadie sabe qué grano viene: la media pierde detalle, pero σ crece y avisa al usuario.', 'Far from the last measured line nobody knows which grain comes next: the mean loses detail, but σ grows and warns the user.')}>
+          <Card tone="heat" kicker={tr('Limitaciones', 'Limitations')} title={tr('Barrido interrumpido', 'Early-stopped scan')}>
             <div className="flex flex-col gap-3">
               <Strip name="stem-cutoff" warn caption={`HAADF-STEM · ${tr('30 % inferior sin medir · la red se continúa', 'bottom 30 % missing · lattice is continued')}`} />
               <Strip name="topo-cutoff" warn caption={`Topography · ${tr('granos: se pierden los bordes', 'grains: boundaries are lost')}${worst ? ` · NRMSE ${num(worst[1].nrmse)}` : ''}`} />
@@ -339,38 +326,37 @@ export default function Dashboard({ data }: { data: Benchmark }) {
           </Card>
 
           {ssimBars.length > 0 && (
-            <Card tone="heat" kicker={tr('Puntuación oficial', 'Official score')} title={tr('SSIM por tipo de pérdida', 'SSIM by loss type')}
-              how={tr('Huecos finos (líneas, píxeles) ≈ 0,95. Regiones grandes y cortes de barrido caen: ahí la estructura fina no se puede adivinar.', 'Thin gaps (lines, pixels) ≈ 0.95. Large regions and scan cut-offs drop: fine structure cannot be guessed there.')}>
+            <Card tone="heat" kicker={tr('Puntuación oficial', 'Official score')} title={tr('SSIM por tipo de pérdida', 'SSIM by loss type')}>
               <Bars items={ssimBars} digits={2} max={1} lowerIsBetter={false} />
             </Card>
           )}
 
-          <Card tone="heat" title={tr('Resumen honesto', 'Honest summary')}>
+          <Card tone="heat" title={tr('Conclusiones', 'Conclusions')}>
             <ul className="m-0 list-disc space-y-1.5 pl-4 text-xs text-ink-200">
               {worst && (
                 <li>
-                  {tr('Peor caso: ', 'Worst case: ')}<strong>{OFFICIAL_MASKS[worst[0]]}</strong> (NRMSE {num(worst[1].nrmse)} {tr('frente a', 'vs')} {num(nrmseOfficial)} {tr('global', 'overall')}).
+                  {tr('Mayor error: ', 'Highest error: ')}<strong>{OFFICIAL_MASKS[worst[0]]}</strong> (NRMSE {num(worst[1].nrmse)} {tr('frente a', 'vs')} {num(nrmseOfficial)} {tr('global', 'overall')}).
                 </li>
               )}
               {stem && (
                 <li>
-                  {tr('STEM: σ bien escalada (cob. 90 % ', 'STEM: σ well scaled (90 % cov. ')}{num(stem.overall.coverage_90, 2)}{tr(') pero poco correlacionada con el error (', ') but weakly correlated with error (')}{num(stem.overall.unc_err_corr, 2)}{tr('): el error es ruido atómico.', '): the error is atomic noise.')}
+                  {tr('HAADF-STEM: incertidumbre bien escalada (cobertura 90 %: ', 'HAADF-STEM: well-scaled uncertainty (90 % coverage: ')}{num(stem.overall.coverage_90, 2)}{tr(') y baja correlación con el error (', ') and low correlation with error (')}{num(stem.overall.unc_err_corr, 2)}{tr('), dominado por ruido de conteo.', '), dominated by counting noise.')}
                 </li>
               )}
               {stemPhysics?.roughness_ratio && (
                 <li>
-                  {tr('Rugosidad reconstruida en STEM ≈ ', 'Reconstructed STEM roughness ≈ ')}{num(stemPhysics.roughness_ratio.value, 2)}{tr(' de la real: la media es más lisa que la medición.', ' of the real one: the mean is smoother than the measurement.')}
+                  {tr('Rugosidad reconstruida en HAADF-STEM: ', 'Reconstructed HAADF-STEM roughness: ')}{num(stemPhysics.roughness_ratio.value, 2)}{tr(' de la medida; la media es más suave que la señal original.', ' of the measured value; the mean is smoother than the original signal.')}
                 </li>
               )}
               {v && (
                 <li>
-                  {tr('Lo que sí funciona: ', 'What works: ')}{MODALITY_LABELS.afm_height} NRMSE {num(v.nrmse.by_modality.afm_height?.structured?.value)}, {tr('líneas y píxeles perdidos con SSIM ≈ ', 'lines and dropped pixels with SSIM ≈ ')}{num(masks[TYPE_TO_KIND.random_lines]?.ssim, 2)}.
+                  {tr('Mejores resultados: ', 'Best results: ')}{MODALITY_LABELS.afm_height} NRMSE {num(v.nrmse.by_modality.afm_height?.structured?.value)}, {tr('líneas aleatorias y píxeles perdidos con SSIM ≈ ', 'random lines and dropped pixels with SSIM ≈ ')}{num(masks[TYPE_TO_KIND.random_lines]?.ssim, 2)}.
                 </li>
               )}
               {final && (
                 <li>
                   {tr('Error de calibración oficial: ', 'Official calibration error: ')}{num(final.overall.calib_error)}
-                  {v1 ? ` (${tr('v1', 'v1')}: ${num(v1.overall.calib_error)})` : ''}.
+                  {v1 ? ` (${tr('método base', 'baseline')}: ${num(v1.overall.calib_error)})` : ''}.
                 </li>
               )}
             </ul>

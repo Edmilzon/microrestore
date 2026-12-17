@@ -108,7 +108,7 @@ export default function Gallery({ catalog, onOpen }: Props) {
     <section aria-labelledby="gallery-title">
       <div className={panel}>
         <h2 id="gallery-title" className={h2}>
-          {tr('Galería de aciertos y fallos', 'Gallery of hits and misses')}
+          {tr('Galería de resultados', 'Results gallery')}
         </h2>
         <p className={`mb-4 max-w-[70ch] ${muted} ${small}`}>
                     {tr(

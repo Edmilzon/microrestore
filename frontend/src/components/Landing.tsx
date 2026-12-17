@@ -60,7 +60,7 @@ export default function Landing({ onView }: { onView: (v: View) => void }) {
               onClick={() => onView('gallery')}
               className={`cursor-pointer rounded-lg border border-ink-600 bg-ink-900/70 px-6 py-3 font-display text-base font-semibold text-ink-100 transition-colors hover:border-ink-300 ${focusRing}`}
             >
-              {tr('Ver aciertos y fallos', 'See hits and misses')}
+              {tr('Ver resultados', 'See results')}
             </button>
           </div>
         </div>

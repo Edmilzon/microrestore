@@ -7,8 +7,8 @@ const METHOD_LABELS = (id: string): string =>
     nearest: tr('Vecino más cercano', 'Nearest neighbour'),
     linear: tr('Lineal', 'Linear'),
     biharmonic: tr('Biarmónica', 'Biharmonic'),
-    local: tr('Local (v1)', 'Local (v1)'),
-    structured: 'MicroRestore (v2)',
+    local: tr('Interpolación local', 'Local interpolation'),
+    structured: 'MicroRestore',
   })[id] ?? id
 
 const MODEL = 'modelo × escala/modalidad'
